@@ -1,632 +1,673 @@
 {**
  * plugins/generic/academicCertificate/templates/certificateSettings.tpl
  *
- * Copyright (c) 2024
+ * Copyright (c) 2024-2026
  * Distributed under the GNU GPL v3.
  *
- * Certificate settings form template
+ * Modern studio settings UI for Academic Certificate Manager (OJS 3.5 LTS)
  *}
-<link rel="stylesheet" href="{$pluginUrl|escape}/css/certificateDesigner.css" />
-<script src="{$pluginUrl|escape}/js/certificateDesigner.js"></script>
+{if !$isStandaloneStudio}
+	<link rel="stylesheet" href="{$pluginUrl|escape}/css/certificateDesigner.css" />
+	<script src="{$pluginUrl|escape}/js/certificateDesigner.js"></script>
+{/if}
 <input type="hidden" id="acmDefaultBgUrl" value="{$defaultBackgroundPreviewUrl|escape}" />
-<script>
-	$(function() {ldelim}
-		// Flag to track if file is selected
-		var fileSelected = false;
+<div id="acmSettingsUrls"
+	data-batch-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="generateBatch" escape=false}"
+	data-acceptance-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="issueAcceptance" escape=false}"
+	hidden></div>
+<div id="acmSettingsI18n" hidden>
+	<span class="acm-i18n-apply">{translate key="plugins.generic.academicCertificate.settings.applyPreset"}</span>
+	<span class="acm-i18n-applied">{translate key="plugins.generic.academicCertificate.settings.presetApplied"}</span>
+	<span class="acm-i18n-toast">{translate key="plugins.generic.academicCertificate.settings.presetAppliedToast"}</span>
+	<span class="acm-i18n-batch-empty">{translate key="plugins.generic.academicCertificate.batch.noSelection"}</span>
+	<span class="acm-i18n-batch-error">{translate key="plugins.generic.academicCertificate.batch.error"}</span>
+	<span class="acm-i18n-invalid-sub">{translate key="plugins.generic.academicCertificate.error.invalidSubmissionId"}</span>
+	<span class="acm-i18n-acceptance-ok">{translate key="plugins.generic.academicCertificate.issueAcceptance.success"}</span>
+	<span class="acm-i18n-acceptance-error">{translate key="plugins.generic.academicCertificate.issueAcceptance.error"}</span>
+</div>
 
-		// Initially setup as AJAX form
-		$('#certificateSettingsForm').pkpHandler('$.pkp.controllers.form.AjaxFormHandler');
+<div id="acm-settings-shell" data-standalone="{if $isStandaloneStudio}true{else}false{/if}">
+	{* Studio Hero Header *}
+	<header class="acm-studio-header">
+		<div class="acm-studio-brand">
+			<div class="acm-studio-icon" aria-hidden="true">
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+					<circle cx="12" cy="8" r="6" />
+					<path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+				</svg>
+			</div>
+			<div>
+				<h2 class="acm-studio-heading">{translate key="plugins.generic.academicCertificate.settings.description"}</h2>
+				<p class="acm-studio-subtitle">{translate key="plugins.generic.academicCertificate.settings.landscapeA4Hint"}</p>
+			</div>
+		</div>
+		<div class="acm-studio-header-actions">
+			<span class="acm-active-preset-pill">
+				<span class="acm-active-preset-dot" aria-hidden="true"></span>
+				<span class="acm-active-preset-name">
+					{if $templatePreset == 'custom'}
+						{translate key="plugins.generic.academicCertificate.preset.custom.name"}
+					{else}
+						{assign var=activePresetObj value=$templatePresets[$templatePreset]}
+						{if $activePresetObj}
+							{translate key=$activePresetObj.nameKey}
+						{else}
+							{$templatePreset|escape}
+						{/if}
+					{/if}
+				</span>
+			</span>
+			<a href="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="preview"}" target="_blank" rel="noopener" class="acm-btn acm-btn-secondary">
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+					<circle cx="12" cy="12" r="3" />
+				</svg>
+				{translate key="plugins.generic.academicCertificate.settings.previewCertificate"}
+			</a>
+		</div>
+	</header>
 
-		// Handle any background image file selection
-		$('.certificate-background-upload').on('change', function(e) {ldelim}
-			var file = e.target.files[0];
-			var $input = $(this);
-			if (file) {ldelim}
-				if (!file.type.match('image.*')) {ldelim}
-					alert('Please select an image file (JPEG or PNG)');
-					$input.val('');
-					return;
-				{rdelim}
-				if (file.size > 5 * 1024 * 1024) {ldelim}
-					alert('Image file size must be less than 5MB');
-					$input.val('');
-					return;
-				{rdelim}
-				var previewId = 'preview_' + $input.attr('id');
-				if ($('#' + previewId).length === 0) {ldelim}
-					$input.after('<p id="' + previewId + '" class="description" style="color: #28a745; margin-top: 5px;"></p>');
-				{rdelim}
-				$('#' + previewId).text('Selected: ' + file.name);
-				fileSelected = true;
-			{rdelim}
-		{rdelim});
-
-		// Legacy single-field handler (kept for compatibility)
-		$('#backgroundImage').on('change', function(e) {ldelim}
-			// handled by .certificate-background-upload above
-		{rdelim});
-
-		// Intercept form submission BEFORE AjaxFormHandler
-		$('#certificateSettingsForm').on('submit.fileUpload', function(e) {ldelim}
-			if (fileSelected) {ldelim}
-				console.log('AcademicCertificate: File selected - destroying AjaxFormHandler for regular submission');
-				// Stop event propagation to prevent AjaxFormHandler from handling it
-				e.stopImmediatePropagation();
-
-				// Unbind AjaxFormHandler
-				$(this).off('.pkpHandler');
-
-				// Submit form normally
-				console.log('AcademicCertificate: Submitting form with regular POST');
-				this.submit();
-
-				// Prevent default to avoid double submission
-				return false;
-			{rdelim}
-			// For non-file submissions, let AJAX handler process it
-		{rdelim});
-
-		// Initialize color picker from RGB values
-		function rgbToHex(r, g, b) {ldelim}
-			return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
-		{rdelim}
-
-		function hexToRgb(hex) {ldelim}
-			var result = /^#?([a-f\d]{ldelim}2{rdelim})([a-f\d]{ldelim}2{rdelim})([a-f\d]{ldelim}2{rdelim})$/i.exec(hex);
-			return result ? {ldelim}
-				r: parseInt(result[1], 16),
-				g: parseInt(result[2], 16),
-				b: parseInt(result[3], 16)
-			{rdelim} : null;
-		{rdelim}
-
-		// Use attribute selectors to handle OJS's dynamic ID suffixes
-		var $rInput = $('input[id^="textColorR"]');
-		var $gInput = $('input[id^="textColorG"]');
-		var $bInput = $('input[id^="textColorB"]');
-
-		// Set initial color picker value from RGB inputs
-		var r = parseInt($rInput.val()) || 0;
-		var g = parseInt($gInput.val()) || 0;
-		var b = parseInt($bInput.val()) || 0;
-		$('#colorPicker').val(rgbToHex(r, g, b));
-		$('#colorPreview').css('background-color', rgbToHex(r, g, b));
-
-		// Update RGB values when color picker changes
-		// Use 'change' and 'blur' events to ensure values are set before form serialization
-		$('#colorPicker').on('input change blur', function() {ldelim}
-			var rgb = hexToRgb($(this).val());
-			if (rgb) {ldelim}
-				$rInput.val(rgb.r);
-				$gInput.val(rgb.g);
-				$bInput.val(rgb.b);
-				$('#colorPreview').css('background-color', $(this).val());
-			{rdelim}
-		{rdelim});
-
-		// Update color picker when RGB values change manually
-		$rInput.add($gInput).add($bInput).on('input change blur', function() {ldelim}
-			// Get values and constrain to 0-255 range
-			var r = Math.max(0, Math.min(255, parseInt($rInput.val()) || 0));
-			var g = Math.max(0, Math.min(255, parseInt($gInput.val()) || 0));
-			var b = Math.max(0, Math.min(255, parseInt($bInput.val()) || 0));
-
-			// Update the input values if they were out of range
-			$rInput.val(r);
-			$gInput.val(g);
-			$bInput.val(b);
-
-			// Update color picker and preview
-			$('#colorPicker').val(rgbToHex(r, g, b));
-			$('#colorPreview').css('background-color', rgbToHex(r, g, b));
-		{rdelim});
-	{rdelim});
-</script>
-
-<form class="pkp_form" id="certificateSettingsForm" method="post" action="{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="settings" save=true}" enctype="multipart/form-data">
-	{csrf}
-	{include file="controllers/notification/inPlaceNotification.tpl" notificationId="certificateSettingsFormNotification"}
-
-	<div id="description" class="acm-settings-intro">
-		<p>{translate key="plugins.generic.academicCertificate.settings.description"}</p>
-		<p class="description">{translate key="plugins.generic.academicCertificate.settings.landscapeA4Hint"}</p>
+	{* Primary Studio Navigation Tabs *}
+	<div class="acm-studio-nav-wrap">
+		{capture assign=acmDisplayName}{translate key="plugins.generic.academicCertificate.displayName"}{/capture}
+		<div class="acm-studio-tablist" focusgroup="tablist nomemory" role="tablist" aria-label="{$acmDisplayName|escape}">
+			<button type="button" id="acm-tab-templates" class="acm-studio-tab" role="tab" data-studio-tab="templates" aria-selected="true" focusgroupstart>
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<rect width="7" height="7" x="3" y="3" rx="1" />
+					<rect width="7" height="7" x="14" y="3" rx="1" />
+					<rect width="7" height="7" x="14" y="14" rx="1" />
+					<rect width="7" height="7" x="3" y="14" rx="1" />
+				</svg>
+				<span>{translate key="plugins.generic.academicCertificate.settings.tabTemplates"}</span>
+			</button>
+			<button type="button" id="acm-tab-designer" class="acm-studio-tab" role="tab" data-studio-tab="designer" aria-selected="false" tabindex="-1">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M12 20h9" />
+					<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+				</svg>
+				<span>{translate key="plugins.generic.academicCertificate.settings.tabDesigner"}</span>
+			</button>
+			<button type="button" id="acm-tab-appearance" class="acm-studio-tab" role="tab" data-studio-tab="appearance" aria-selected="false" tabindex="-1">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+					<circle cx="12" cy="12" r="3" />
+				</svg>
+				<span>{translate key="plugins.generic.academicCertificate.settings.tabAppearance"}</span>
+			</button>
+			<button type="button" id="acm-tab-tools" class="acm-studio-tab" role="tab" data-studio-tab="tools" aria-selected="false" tabindex="-1">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+					<path d="M3 3v18h18" />
+					<path d="m19 9-5 5-4-4-3 3" />
+				</svg>
+				<span>{translate key="plugins.generic.academicCertificate.settings.tabTools"}</span>
+			</button>
+		</div>
 	</div>
 
-	{fbvFormArea id="certificateDefaultBackground" title="plugins.generic.academicCertificate.settings.backgroundImages"}
-		<div class="acm-default-bg-row">
-			{fbvFormSection title="plugins.generic.academicCertificate.settings.backgroundImageDefault" description="plugins.generic.academicCertificate.settings.backgroundImageDefaultDescription"}
-				<input type="file" id="backgroundImage" name="backgroundImage" accept="image/jpeg,image/png" class="pkp_form_file certificate-background-upload" />
-				{if $backgroundImages.backgroundImage}
-					<p class="description">{translate key="plugins.generic.academicCertificate.settings.currentImage"}: {$backgroundImages.backgroundImage.name|escape}</p>
-				{/if}
-			{/fbvFormSection}
+	{if $studioSaved}
+		<div class="acm-page-banner is-success" role="status">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M20 6 9 17l-5-5" />
+			</svg>
+			<span>{translate key="plugins.generic.academicCertificate.studio.savedSuccess"}</span>
 		</div>
-	{/fbvFormArea}
+	{elseif $studioValidationError}
+		<div class="acm-page-banner is-error" role="alert">
+			<span>{translate key="plugins.generic.academicCertificate.studio.validationError"}</span>
+		</div>
+	{/if}
 
-	{fbvFormArea id="certificateDesigner" title="plugins.generic.academicCertificate.settings.designerTitle"}
+	<div id="acmStudioToast" class="acm-toast" role="status" aria-live="polite" hidden>
+		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M20 6 9 17l-5-5" />
+		</svg>
+		<span class="acm-toast-text"></span>
+	</div>
 
-		<nav class="acm-cert-tabs" role="tablist">
-			{foreach from=$certificateTypesForDesigner key=typeId item=typeCfg name=certTabs}
-				<button type="button" class="acm-cert-tab{if $smarty.foreach.certTabs.first} is-active{/if}" data-tab="{$typeId|escape}" role="tab">
-					{$typeCfg.label|escape}
-				</button>
-			{/foreach}
-		</nav>
+	<form class="pkp_form" id="certificateSettingsForm" method="post" action="{if $isStandaloneStudio && $studioFormAction}{$studioFormAction|escape}{else}{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="settings" save=true}{/if}" enctype="multipart/form-data">
+		{csrf}
+		{if !$isStandaloneStudio}
+			{include file="controllers/notification/inPlaceNotification.tpl" notificationId="certificateSettingsFormNotification"}
+		{/if}
 
-		{foreach from=$certificateTypesForDesigner key=typeId item=typeCfg name=certPanels}
-			<div class="acm-cert-panel{if $smarty.foreach.certPanels.first} is-active{/if}" id="acm-panel-{$typeId|escape}" role="tabpanel">
+		<input type="hidden" name="templatePreset" id="templatePreset" value="{$templatePreset|escape}" />
+		<div id="acmPresetsData" data-presets="{$templatePresetsJson|escape}" hidden></div>
 
-				<p class="acm-designer-hint">{translate key="plugins.generic.academicCertificate.settings.designerHint"}</p>
-
-				<div class="acm-designer-layout acm-designer-root" data-type="{$typeId|escape}" data-bg-field="{$typeCfg.bgField|escape}">
-
-					<div class="acm-canvas-wrap">
-						<div class="acm-canvas">
-							<img class="acm-bg-preview" alt="" />
+		{* PANEL 1: Premade Certificate Templates Gallery *}
+		<div class="acm-studio-panel" role="tabpanel" aria-labelledby="acm-tab-templates" data-studio-panel="templates" tabindex="0">
+			<div class="acm-panel-inner">
+				<section class="acm-card" id="certificatePresets">
+					<div class="acm-card-header">
+						<div>
+							<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.settings.presetsTitle"}</h3>
+							<p class="acm-card-desc">{translate key="plugins.generic.academicCertificate.settings.presetsDescription"}</p>
 						</div>
-						<p class="acm-dimensions">
-							{translate key="plugins.generic.academicCertificate.settings.designerDimensions" width=$a4LandscapeWidthMm height=$a4LandscapeHeightMm widthPx=$a4LandscapeWidthPx heightPx=$a4LandscapeHeightPx}
-						</p>
+						<label class="acm-switch-label" for="acmApplyPresetTexts">
+							<input type="checkbox" id="acmApplyPresetTexts" checked="checked" />
+							<span>{translate key="plugins.generic.academicCertificate.settings.applyPresetTexts"}</span>
+						</label>
 					</div>
 
-					<div class="acm-fields-panel">
-						<input type="hidden" name="layout{$typeId|capitalize}" id="layout{$typeId|capitalize}" value="{$typeCfg.layoutJson|escape}" />
-						{if $backgroundPreviewUrls[$typeCfg.bgField]}
-							<input type="hidden" id="acmBgUrl_{$typeCfg.bgField|escape}" value="{$backgroundPreviewUrls[$typeCfg.bgField]|escape}" />
+					<div class="acm-preset-grid">
+						{foreach from=$templatePresets key=presetId item=preset}
+							<article class="acm-preset-card{if $templatePreset == $presetId} is-selected{/if}" data-preset="{$presetId|escape}">
+								<div class="acm-preset-preview-stage" aria-hidden="true">
+									<span class="acm-preset-selected-badge">
+										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+											<path d="M20 6 9 17l-5-5" />
+										</svg>
+										{translate key="plugins.generic.academicCertificate.settings.activeTemplate"}
+									</span>
+
+									{if $presetId == 'classic'}
+										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
+											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#1b365d" stroke-width="4" />
+											<rect x="8" y="8" width="164" height="112" fill="none" stroke="#c59b27" stroke-width="1.4" />
+											<path d="M13 22V13h9M167 22V13h-9M13 106v9h9M167 106v9h-9" fill="none" stroke="#c59b27" stroke-width="2" />
+											<text x="90" y="34" text-anchor="middle" fill="#1b365d" font-family="Georgia, serif" font-size="11" font-weight="bold" letter-spacing="1">CERTIFICATE</text>
+											<line x1="62" y1="41" x2="118" y2="41" stroke="#c59b27" stroke-width="1.2" />
+											<rect x="42" y="52" width="96" height="4" rx="2" fill="#cbd5e1" />
+											<rect x="52" y="61" width="76" height="3.5" rx="1.7" fill="#cbd5e1" />
+											<rect x="60" y="69" width="60" height="3.5" rx="1.7" fill="#e2e8f0" />
+											<circle cx="90" cy="95" r="9" fill="#fef3c7" stroke="#c59b27" stroke-width="1.5" />
+											<line x1="28" y1="100" x2="64" y2="100" stroke="#94a3b8" stroke-width="1.2" />
+											<line x1="116" y1="100" x2="152" y2="100" stroke="#94a3b8" stroke-width="1.2" />
+											<rect x="150" y="96" width="14" height="14" fill="#e2e8f0" stroke="#475569" stroke-width="1" />
+										</svg>
+									{elseif $presetId == 'modern'}
+										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
+											<rect x="2" y="2" width="176" height="124" rx="2" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+											<rect x="2" y="2" width="12" height="124" fill="#0d9488" />
+											<rect x="26" y="22" width="38" height="4" rx="2" fill="#0d9488" />
+											<text x="26" y="40" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="bold">CERTIFICATE</text>
+											<rect x="26" y="52" width="118" height="4" rx="2" fill="#99f6e4" />
+											<rect x="26" y="62" width="98" height="3.5" rx="1.7" fill="#cbd5e1" />
+											<rect x="26" y="70" width="78" height="3.5" rx="1.7" fill="#cbd5e1" />
+											<line x1="26" y1="100" x2="72" y2="100" stroke="#64748b" stroke-width="1.2" />
+											<rect x="148" y="94" width="16" height="16" rx="2" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.2" />
+										</svg>
+									{elseif $presetId == 'academic'}
+										<svg class="acm-preset-svg" viewBox="0 0 92 128" width="92" height="128">
+											<rect x="2" y="2" width="88" height="124" rx="2" fill="#ffffff" stroke="#7f1d1d" stroke-width="3.5" />
+											<rect x="7" y="7" width="78" height="114" fill="none" stroke="#c59b27" stroke-width="1.2" />
+											<circle cx="46" cy="24" r="7" fill="#7f1d1d" />
+											<text x="46" y="42" text-anchor="middle" fill="#7f1d1d" font-family="Georgia, serif" font-size="7" font-weight="bold">DIPLOMA</text>
+											<line x1="26" y1="47" x2="66" y2="47" stroke="#c59b27" stroke-width="1" />
+											<rect x="18" y="56" width="56" height="3.5" rx="1.5" fill="#cbd5e1" />
+											<rect x="22" y="64" width="48" height="3" rx="1.5" fill="#cbd5e1" />
+											<rect x="26" y="71" width="40" height="3" rx="1.5" fill="#e2e8f0" />
+											<circle cx="46" cy="94" r="6" fill="#fef3c7" stroke="#c59b27" stroke-width="1.2" />
+											<rect x="38" y="106" width="16" height="10" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="0.8" />
+										</svg>
+									{elseif $presetId == 'minimal'}
+										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
+											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" />
+											<rect x="10" y="10" width="160" height="108" fill="none" stroke="#e5e7eb" stroke-width="1" />
+											<text x="90" y="38" text-anchor="middle" fill="#111827" font-family="sans-serif" font-size="9" font-weight="600" letter-spacing="2.2">CERTIFICATE</text>
+											<line x1="72" y1="46" x2="108" y2="46" stroke="#111827" stroke-width="1.2" />
+											<rect x="44" y="58" width="92" height="3" rx="1.5" fill="#d1d5db" />
+											<rect x="54" y="66" width="72" height="3" rx="1.5" fill="#e5e7eb" />
+											<line x1="65" y1="98" x2="115" y2="98" stroke="#9ca3af" stroke-width="1" />
+											<rect x="148" y="96" width="14" height="14" fill="#f3f4f6" stroke="#4b5563" stroke-width="1" />
+										</svg>
+									{else}
+										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
+											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5" />
+											<rect x="2" y="2" width="176" height="28" fill="#eff6ff" />
+											<rect x="2" y="106" width="176" height="20" fill="#eff6ff" />
+											<rect x="2" y="2" width="10" height="124" fill="#1e40af" />
+											<text x="24" y="20" fill="#1e40af" font-family="sans-serif" font-size="9.5" font-weight="bold">OFFICIAL CERTIFICATE</text>
+											<rect x="24" y="46" width="122" height="4" rx="2" fill="#cbd5e1" />
+											<rect x="24" y="56" width="106" height="3.5" rx="1.7" fill="#cbd5e1" />
+											<rect x="24" y="65" width="84" height="3.5" rx="1.7" fill="#e2e8f0" />
+											<line x1="24" y1="92" x2="72" y2="92" stroke="#94a3b8" stroke-width="1.2" />
+											<rect x="148" y="88" width="16" height="16" fill="#dbeafe" stroke="#1e40af" stroke-width="1" />
+										</svg>
+									{/if}
+								</div>
+
+								<div class="acm-preset-body">
+									<div class="acm-preset-top-row">
+										<h4 class="acm-preset-name">{translate key=$preset.nameKey}</h4>
+										<span class="acm-preset-badge">{$preset.badge|escape}</span>
+									</div>
+									<p class="acm-preset-desc">{translate key=$preset.descriptionKey}</p>
+								</div>
+
+								<footer class="acm-preset-footer">
+									<button type="button" class="acm-btn acm-btn-primary acm-apply-preset-btn" data-preset="{$presetId|escape}">
+										{if $templatePreset == $presetId}
+											{translate key="plugins.generic.academicCertificate.settings.presetApplied"}
+										{else}
+											{translate key="plugins.generic.academicCertificate.settings.applyPreset"}
+										{/if}
+									</button>
+									<a href="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="preview" preset=$presetId}" target="_blank" rel="noopener" class="acm-btn acm-btn-ghost">
+										{translate key="plugins.generic.academicCertificate.settings.previewCertificate"}
+									</a>
+								</footer>
+							</article>
+						{/foreach}
+
+						{* Custom / Uploaded Background Card *}
+						<article class="acm-preset-card{if $templatePreset == 'custom'} is-selected{/if}" data-preset="custom">
+							<div class="acm-preset-preview-stage" aria-hidden="true">
+								<span class="acm-preset-selected-badge">
+									<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+										<path d="M20 6 9 17l-5-5" />
+									</svg>
+									{translate key="plugins.generic.academicCertificate.settings.activeTemplate"}
+								</span>
+								<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
+									<rect x="4" y="4" width="172" height="120" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4" />
+									<circle cx="90" cy="48" r="16" fill="#f1f5f9" />
+									<path d="M90 40v16M84 46l6-6 6 6" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+									<text x="90" y="82" text-anchor="middle" fill="#475569" font-family="sans-serif" font-size="8.5" font-weight="bold">CUSTOM CANVAS</text>
+									<rect x="52" y="92" width="76" height="3.5" rx="1.7" fill="#cbd5e1" />
+								</svg>
+							</div>
+							<div class="acm-preset-body">
+								<div class="acm-preset-top-row">
+									<h4 class="acm-preset-name">{translate key="plugins.generic.academicCertificate.preset.custom.name"}</h4>
+									<span class="acm-preset-badge">Custom / Uploaded BG</span>
+								</div>
+								<p class="acm-preset-desc">{translate key="plugins.generic.academicCertificate.preset.custom.description"}</p>
+							</div>
+							<footer class="acm-preset-footer">
+								<button type="button" class="acm-btn acm-btn-primary acm-apply-preset-btn" data-preset="custom">
+									{if $templatePreset == 'custom'}
+										{translate key="plugins.generic.academicCertificate.settings.presetApplied"}
+									{else}
+										{translate key="plugins.generic.academicCertificate.settings.applyPreset"}
+									{/if}
+								</button>
+							</footer>
+						</article>
+					</div>
+				</section>
+
+				{* Default Background Image Upload Card *}
+				<section class="acm-upload-card" id="certificateDefaultBackground">
+					{fbvFormSection title="plugins.generic.academicCertificate.settings.backgroundImageDefault" description="plugins.generic.academicCertificate.settings.backgroundImageDefaultDescription"}
+						<input type="file" id="backgroundImage" name="backgroundImage" accept="image/jpeg,image/png" class="pkp_form_file certificate-background-upload" />
+						<p class="description">{translate key="plugins.generic.academicCertificate.settings.uploadBackgroundHint"}</p>
+						{if $backgroundImages.backgroundImage}
+							<p class="acm-upload-status">{translate key="plugins.generic.academicCertificate.settings.currentImage"}: {$backgroundImages.backgroundImage.name|escape}</p>
 						{/if}
+					{/fbvFormSection}
+				</section>
+			</div>
+		</div>
 
-						{fbvFormSection title=$typeCfg.bgLabel description="plugins.generic.academicCertificate.settings.typeBackgroundImageDescription"}
-							<input type="file" id="{$typeCfg.bgField|escape}" name="{$typeCfg.bgField|escape}" accept="image/jpeg,image/png" class="pkp_form_file certificate-background-upload acm-bg-upload" />
-							{if $backgroundImages[$typeCfg.bgField]}
-								<p class="description">{translate key="plugins.generic.academicCertificate.settings.currentImage"}: {$backgroundImages[$typeCfg.bgField].name|escape}</p>
-							{/if}
-							<p><a href="#" class="acm-use-default-bg">{translate key="plugins.generic.academicCertificate.settings.useDefaultBackground"}</a></p>
-						{/fbvFormSection}
+		{* PANEL 2: Visual Layout Designer & Inspector Drawer *}
+		<div class="acm-studio-panel" role="tabpanel" aria-labelledby="acm-tab-designer" data-studio-panel="designer" hidden="until-found">
+			<div class="acm-panel-inner" id="certificateDesigner">
+				{capture assign=acmDesignerLabel}{translate key="plugins.generic.academicCertificate.settings.designerTitle"}{/capture}
+				<nav class="acm-cert-tabs" role="tablist" aria-label="{$acmDesignerLabel|escape}">
+					{foreach from=$certificateTypesForDesigner key=typeId item=typeCfg name=certTabs}
+						<button type="button" class="acm-cert-tab{if $smarty.foreach.certTabs.first} is-active{/if}" data-tab="{$typeId|escape}" role="tab" aria-selected="{if $smarty.foreach.certTabs.first}true{else}false{/if}">
+							{$typeCfg.label|escape}
+						</button>
+					{/foreach}
+				</nav>
 
-						{if $typeId == 'reviewer'}
-							{assign var=hdrKey value="plugins.generic.academicCertificate.settings.headerText"}
-							{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.headerTextDescription"}
-							{assign var=bodyKey value="plugins.generic.academicCertificate.settings.bodyTemplate"}
-							{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.bodyTemplateDescription"}
-							{assign var=footKey value="plugins.generic.academicCertificate.settings.footerText"}
-							{assign var=footDesc value="plugins.generic.academicCertificate.settings.footerTextDescription"}
-							{assign var=varsKey value="plugins.generic.academicCertificate.settings.availableVariables"}
-							{assign var=varsDesc value="plugins.generic.academicCertificate.settings.availableVariablesDescription"}
-							{assign var=hdrId value="headerText"}
-							{assign var=bodyId value="bodyTemplate"}
-							{assign var=footId value="footerText"}
-							{assign var=hdrRequired value=true}
-							{assign var=bodyRequired value=true}
-						{elseif $typeId == 'acceptance'}
-							{assign var=hdrKey value="plugins.generic.academicCertificate.settings.acceptanceHeaderText"}
-							{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.acceptanceHeaderTextDescription"}
-							{assign var=bodyKey value="plugins.generic.academicCertificate.settings.acceptanceBodyTemplate"}
-							{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.acceptanceBodyTemplateDescription"}
-							{assign var=footKey value="plugins.generic.academicCertificate.settings.acceptanceFooterText"}
-							{assign var=footDesc value="plugins.generic.academicCertificate.settings.acceptanceFooterTextDescription"}
-							{assign var=varsKey value="plugins.generic.academicCertificate.settings.acceptanceAvailableVariables"}
-							{assign var=varsDesc value="plugins.generic.academicCertificate.settings.acceptanceAvailableVariablesDescription"}
-							{assign var=hdrId value="acceptanceHeaderText"}
-							{assign var=bodyId value="acceptanceBodyTemplate"}
-							{assign var=footId value="acceptanceFooterText"}
-							{assign var=hdrRequired value=false}
-							{assign var=bodyRequired value=false}
-						{elseif $typeId == 'author'}
-							{assign var=hdrKey value="plugins.generic.academicCertificate.settings.authorHeaderText"}
-							{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.authorHeaderTextDescription"}
-							{assign var=bodyKey value="plugins.generic.academicCertificate.settings.authorBodyTemplate"}
-							{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.authorBodyTemplateDescription"}
-							{assign var=footKey value="plugins.generic.academicCertificate.settings.authorFooterText"}
-							{assign var=footDesc value="plugins.generic.academicCertificate.settings.authorFooterTextDescription"}
-							{assign var=varsKey value="plugins.generic.academicCertificate.settings.authorAvailableVariables"}
-							{assign var=varsDesc value="plugins.generic.academicCertificate.settings.authorAvailableVariablesDescription"}
-							{assign var=hdrId value="authorHeaderText"}
-							{assign var=bodyId value="authorBodyTemplate"}
-							{assign var=footId value="authorFooterText"}
-							{assign var=hdrRequired value=false}
-							{assign var=bodyRequired value=false}
-						{else}
-							{assign var=hdrKey value="plugins.generic.academicCertificate.settings.editorHeaderText"}
-							{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.editorHeaderTextDescription"}
-							{assign var=bodyKey value="plugins.generic.academicCertificate.settings.editorBodyTemplate"}
-							{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.editorBodyTemplateDescription"}
-							{assign var=footKey value="plugins.generic.academicCertificate.settings.editorFooterText"}
-							{assign var=footDesc value="plugins.generic.academicCertificate.settings.editorFooterTextDescription"}
-							{assign var=varsKey value="plugins.generic.academicCertificate.settings.availableVariables"}
-							{assign var=varsDesc value="plugins.generic.academicCertificate.settings.availableVariablesDescription"}
-							{assign var=hdrId value="editorHeaderText"}
-							{assign var=bodyId value="editorBodyTemplate"}
-							{assign var=footId value="editorFooterText"}
-							{assign var=hdrRequired value=false}
-							{assign var=bodyRequired value=false}
-						{/if}
+				{foreach from=$certificateTypesForDesigner key=typeId item=typeCfg name=certPanels}
+					<div class="acm-cert-panel{if $smarty.foreach.certPanels.first} is-active{/if}" id="acm-panel-{$typeId|escape}" role="tabpanel">
+						<div class="acm-designer-layout acm-designer-root" data-type="{$typeId|escape}" data-bg-field="{$typeCfg.bgField|escape}">
+							{* Left: Live Interactive Canvas *}
+							<div class="acm-canvas-stage">
+								<div class="acm-canvas-toolbar">
+									<span class="acm-canvas-badge">
+										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<rect width="18" height="18" x="3" y="3" rx="2" />
+											<path d="M3 9h18M9 21V9" />
+										</svg>
+										{$typeCfg.label|escape}
+									</span>
+									<span>A4 ({$a4LandscapeWidthMm|escape} × {$a4LandscapeHeightMm|escape} mm)</span>
+								</div>
 
-						{fbvFormSection title=$hdrKey description=$hdrDesc required=$hdrRequired}
-							{fbvElement type="text" id=$hdrId value=$typeCfg.headerValue maxlength="255" size=$fbvStyles.size.LARGE}
-						{/fbvFormSection}
+								<div class="acm-canvas-wrap">
+									<div class="acm-canvas{if $pageOrientation == 'P'} is-portrait{/if}">
+										<div class="acm-preset-overlay" aria-hidden="true"></div>
+										<img class="acm-bg-preview" alt="" />
+									</div>
+								</div>
 
-						{fbvFormSection title=$bodyKey description=$bodyDesc required=$bodyRequired}
-							{fbvElement type="textarea" id=$bodyId value=$typeCfg.bodyValue height=$fbvStyles.height.TALL rich=false}
-							<p class="description">
-								{translate key="plugins.generic.academicCertificate.settings.defaultTemplate"}:
-								<a href="#" onclick="$('[id^={$bodyId|escape}]').not('#defaultBodyTemplate_{$typeId|escape}').val($('#defaultBodyTemplate_{$typeId|escape}').val()); return false;">
-									{translate key="plugins.generic.academicCertificate.settings.useDefaultTemplate"}
-								</a>
+								<div class="acm-canvas-footer">
+									<p class="acm-dimensions">
+										{translate key="plugins.generic.academicCertificate.settings.designerDimensions" width=$a4LandscapeWidthMm height=$a4LandscapeHeightMm widthPx=$a4LandscapeWidthPx heightPx=$a4LandscapeHeightPx}
+									</p>
+									<p class="acm-designer-hint">{translate key="plugins.generic.academicCertificate.settings.designerHint"}</p>
+								</div>
+							</div>
+
+							{* Right: Inspector Drawer *}
+							{capture assign=acmInspectorLabel}{translate key="plugins.generic.academicCertificate.settings.inspectorTitle"}{/capture}
+							<aside class="acm-inspector-drawer" aria-label="{$acmInspectorLabel|escape}">
+								<div class="acm-inspector-header">
+									<h4>{translate key="plugins.generic.academicCertificate.settings.inspectorTitle"}</h4>
+								</div>
+								<div class="acm-inspector-body">
+									<input type="hidden" name="layout{$typeId|capitalize}" id="layout{$typeId|capitalize}" value="{$typeCfg.layoutJson|escape}" />
+									{if $backgroundPreviewUrls[$typeCfg.bgField]}
+										<input type="hidden" id="acmBgUrl_{$typeCfg.bgField|escape}" value="{$backgroundPreviewUrls[$typeCfg.bgField]|escape}" />
+									{/if}
+
+									{fbvFormSection title=$typeCfg.bgLabel description="plugins.generic.academicCertificate.settings.typeBackgroundImageDescription"}
+										<input type="file" id="{$typeCfg.bgField|escape}" name="{$typeCfg.bgField|escape}" accept="image/jpeg,image/png" class="pkp_form_file certificate-background-upload acm-bg-upload" />
+										{if $backgroundImages[$typeCfg.bgField]}
+											<p class="acm-upload-status">{translate key="plugins.generic.academicCertificate.settings.currentImage"}: {$backgroundImages[$typeCfg.bgField].name|escape}</p>
+										{/if}
+										<div class="acm-inline-actions">
+											<a href="#" class="acm-chip-action acm-use-default-bg">{translate key="plugins.generic.academicCertificate.settings.useDefaultBackground"}</a>
+										</div>
+									{/fbvFormSection}
+
+									{if $typeId == 'reviewer'}
+										{assign var=hdrKey value="plugins.generic.academicCertificate.settings.headerText"}
+										{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.headerTextDescription"}
+										{assign var=bodyKey value="plugins.generic.academicCertificate.settings.bodyTemplate"}
+										{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.bodyTemplateDescription"}
+										{assign var=footKey value="plugins.generic.academicCertificate.settings.footerText"}
+										{assign var=footDesc value="plugins.generic.academicCertificate.settings.footerTextDescription"}
+										{assign var=varsKey value="plugins.generic.academicCertificate.settings.availableVariables"}
+										{assign var=hdrId value="headerText"}
+										{assign var=bodyId value="bodyTemplate"}
+										{assign var=footId value="footerText"}
+										{assign var=hdrRequired value=true}
+										{assign var=bodyRequired value=true}
+									{elseif $typeId == 'acceptance'}
+										{assign var=hdrKey value="plugins.generic.academicCertificate.settings.acceptanceHeaderText"}
+										{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.acceptanceHeaderTextDescription"}
+										{assign var=bodyKey value="plugins.generic.academicCertificate.settings.acceptanceBodyTemplate"}
+										{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.acceptanceBodyTemplateDescription"}
+										{assign var=footKey value="plugins.generic.academicCertificate.settings.acceptanceFooterText"}
+										{assign var=footDesc value="plugins.generic.academicCertificate.settings.acceptanceFooterTextDescription"}
+										{assign var=varsKey value="plugins.generic.academicCertificate.settings.acceptanceAvailableVariables"}
+										{assign var=hdrId value="acceptanceHeaderText"}
+										{assign var=bodyId value="acceptanceBodyTemplate"}
+										{assign var=footId value="acceptanceFooterText"}
+										{assign var=hdrRequired value=false}
+										{assign var=bodyRequired value=false}
+									{elseif $typeId == 'author'}
+										{assign var=hdrKey value="plugins.generic.academicCertificate.settings.authorHeaderText"}
+										{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.authorHeaderTextDescription"}
+										{assign var=bodyKey value="plugins.generic.academicCertificate.settings.authorBodyTemplate"}
+										{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.authorBodyTemplateDescription"}
+										{assign var=footKey value="plugins.generic.academicCertificate.settings.authorFooterText"}
+										{assign var=footDesc value="plugins.generic.academicCertificate.settings.authorFooterTextDescription"}
+										{assign var=varsKey value="plugins.generic.academicCertificate.settings.authorAvailableVariables"}
+										{assign var=hdrId value="authorHeaderText"}
+										{assign var=bodyId value="authorBodyTemplate"}
+										{assign var=footId value="authorFooterText"}
+										{assign var=hdrRequired value=false}
+										{assign var=bodyRequired value=false}
+									{else}
+										{assign var=hdrKey value="plugins.generic.academicCertificate.settings.editorHeaderText"}
+										{assign var=hdrDesc value="plugins.generic.academicCertificate.settings.editorHeaderTextDescription"}
+										{assign var=bodyKey value="plugins.generic.academicCertificate.settings.editorBodyTemplate"}
+										{assign var=bodyDesc value="plugins.generic.academicCertificate.settings.editorBodyTemplateDescription"}
+										{assign var=footKey value="plugins.generic.academicCertificate.settings.editorFooterText"}
+										{assign var=footDesc value="plugins.generic.academicCertificate.settings.editorFooterTextDescription"}
+										{assign var=varsKey value="plugins.generic.academicCertificate.settings.availableVariables"}
+										{assign var=hdrId value="editorHeaderText"}
+										{assign var=bodyId value="editorBodyTemplate"}
+										{assign var=footId value="editorFooterText"}
+										{assign var=hdrRequired value=false}
+										{assign var=bodyRequired value=false}
+									{/if}
+
+									{fbvFormSection title=$hdrKey description=$hdrDesc required=$hdrRequired}
+										{fbvElement type="text" id=$hdrId value=$typeCfg.headerValue maxlength="255" size=$fbvStyles.size.LARGE}
+									{/fbvFormSection}
+
+									{fbvFormSection title=$bodyKey description=$bodyDesc required=$bodyRequired}
+										{fbvElement type="textarea" id=$bodyId value=$typeCfg.bodyValue height=$fbvStyles.height.TALL rich=false}
+										<div class="acm-inline-actions">
+											<button type="button" class="acm-chip-action acm-use-default-template" data-type="{$typeId|escape}" data-target="{$bodyId|escape}">
+												{translate key="plugins.generic.academicCertificate.settings.useDefaultTemplate"}
+											</button>
+										</div>
+										<textarea id="defaultBodyTemplate_{$typeId|escape}" style="display:none;">{$typeCfg.defaultBody|escape}</textarea>
+									{/fbvFormSection}
+
+									{fbvFormSection title=$footKey description=$footDesc}
+										{fbvElement type="textarea" id=$footId value=$typeCfg.footerValue height=$fbvStyles.height.SHORT}
+									{/fbvFormSection}
+
+									{fbvFormSection title=$varsKey}
+										<p class="description">{translate key="plugins.generic.academicCertificate.settings.insertVariableHint"}</p>
+										<ul class="acm-variables-grid">
+											{foreach from=$typeCfg.variables item=variable}
+												<li>
+													<button type="button" class="acm-var-chip" data-var="{$variable|escape}" data-target="{$bodyId|escape}">{$variable|escape}</button>
+												</li>
+											{/foreach}
+										</ul>
+									{/fbvFormSection}
+								</div>
+							</aside>
+						</div>
+					</div>
+				{/foreach}
+			</div>
+		</div>
+
+		{* PANEL 3: Appearance & Rules *}
+		<div class="acm-studio-panel" role="tabpanel" aria-labelledby="acm-tab-appearance" data-studio-panel="appearance" hidden="until-found">
+			<div class="acm-panel-inner">
+				<div class="acm-bento-grid">
+					<section class="acm-card" id="certificateAppearance">
+						<div class="acm-card-header">
+							<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.settings.appearance"}</h3>
+						</div>
+
+						{fbvFormSection title="plugins.generic.academicCertificate.settings.fontFamily"}
+							{fbvElement type="select" id="fontFamily" from=$fontOptions selected=$fontFamily translate=false defaultValue="helvetica"}
+							<p class="acm-unicode-note">
+								{translate key="plugins.generic.academicCertificate.settings.fontUnicodeWarning"}
 							</p>
-							<textarea id="defaultBodyTemplate_{$typeId|escape}" style="display:none;">{$typeCfg.defaultBody|escape}</textarea>
 						{/fbvFormSection}
 
-						{fbvFormSection title=$footKey description=$footDesc}
-							{fbvElement type="textarea" id=$footId value=$typeCfg.footerValue height=$fbvStyles.height.SHORT}
+						{fbvFormSection title="plugins.generic.academicCertificate.settings.fontSize"}
+							{fbvElement type="text" id="fontSize" value=$fontSize|default:12 size=$fbvStyles.size.SMALL}
 						{/fbvFormSection}
 
-						{fbvFormSection title=$varsKey}
-							<div class="pkp_helpers_clear">
-								<p class="description">{translate key=$varsDesc}</p>
-								<ul class="template-variables">
-									{foreach from=$typeCfg.variables item=variable}
-										<li><code>{$variable}</code></li>
-									{/foreach}
-								</ul>
+						{fbvFormSection title="plugins.generic.academicCertificate.settings.pageOrientation" description="plugins.generic.academicCertificate.settings.pageOrientationDescription"}
+							{fbvElement type="select" id="pageOrientation" from=$orientationOptions selected=$pageOrientation translate=false defaultValue="L"}
+						{/fbvFormSection}
+
+						{fbvFormSection title="plugins.generic.academicCertificate.settings.textColor" description="plugins.generic.academicCertificate.settings.textColorDescription"}
+							<div class="acm-color-row">
+									<div class="acm-color-swatch-wrap">
+										{capture assign=acmTextColorLabel}{translate key="plugins.generic.academicCertificate.settings.textColor"}{/capture}
+										<input type="color" id="colorPicker" aria-label="{$acmTextColorLabel|escape}" />
+									<span id="colorPreview" class="acm-color-preview-pill" aria-hidden="true"></span>
+								</div>
+								<div class="acm-rgb-inputs">
+									<label class="acm-rgb-field" for="textColorR">
+										<span>R</span>
+										{fbvElement type="text" id="textColorR" value=$textColorR|default:0 size=$fbvStyles.size.SMALL inline=true}
+									</label>
+									<label class="acm-rgb-field" for="textColorG">
+										<span>G</span>
+										{fbvElement type="text" id="textColorG" value=$textColorG|default:0 size=$fbvStyles.size.SMALL inline=true}
+									</label>
+									<label class="acm-rgb-field" for="textColorB">
+										<span>B</span>
+										{fbvElement type="text" id="textColorB" value=$textColorB|default:0 size=$fbvStyles.size.SMALL inline=true}
+									</label>
+								</div>
 							</div>
 						{/fbvFormSection}
+					</section>
+
+					<div style="display:flex; flex-direction:column; gap:1.125rem; min-inline-size:0;">
+						<section class="acm-card acm-checkbox-group" id="certificateTypes">
+							<div class="acm-card-header">
+								<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.settings.certificateTypes"}</h3>
+							</div>
+							{fbvFormSection list=true}
+								{fbvElement type="checkbox" id="enableReviewerCertificates" value="1" checked=$enableReviewerCertificates|default:true label="plugins.generic.academicCertificate.settings.enableReviewerCertificates"}
+								{fbvElement type="checkbox" id="enableAcceptanceCertificates" value="1" checked=$enableAcceptanceCertificates|default:true label="plugins.generic.academicCertificate.settings.enableAcceptanceCertificates"}
+								{fbvElement type="checkbox" id="enableAuthorCertificates" value="1" checked=$enableAuthorCertificates|default:true label="plugins.generic.academicCertificate.settings.enableAuthorCertificates"}
+								{fbvElement type="checkbox" id="enableEditorCertificates" value="1" checked=$enableEditorCertificates|default:true label="plugins.generic.academicCertificate.settings.enableEditorCertificates"}
+								{fbvElement type="checkbox" id="hideReviewerSubmissionTitle" value="1" checked=$hideReviewerSubmissionTitle|default:true label="plugins.generic.academicCertificate.settings.hideReviewerSubmissionTitle"}
+							{/fbvFormSection}
+						</section>
+
+						<section class="acm-card acm-checkbox-group" id="certificateEligibility">
+							<div class="acm-card-header">
+								<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.settings.eligibility"}</h3>
+							</div>
+							{fbvFormSection title="plugins.generic.academicCertificate.settings.certificateNumberPrefix" description="plugins.generic.academicCertificate.settings.certificateNumberPrefixDescription"}
+								{fbvElement type="text" id="certificateNumberPrefix" value=$certificateNumberPrefix|default:'ACM' size=$fbvStyles.size.SMALL}
+							{/fbvFormSection}
+
+							{fbvFormSection title="plugins.generic.academicCertificate.settings.minimumReviews" description="plugins.generic.academicCertificate.settings.minimumReviewsDescription" required=true}
+								{fbvElement type="text" id="minimumReviews" value=$minimumReviews|default:1 size=$fbvStyles.size.SMALL}
+							{/fbvFormSection}
+
+							{fbvFormSection title="plugins.generic.academicCertificate.settings.verification" list=true}
+								{fbvElement type="checkbox" id="includeQRCode" value="1" checked=$includeQRCode label="plugins.generic.academicCertificate.settings.includeQRCode"}
+							{/fbvFormSection}
+						</section>
 					</div>
 				</div>
 			</div>
-		{/foreach}
-
-	{/fbvFormArea}
-
-	{fbvFormArea id="certificateAppearance" class="acm-global-section" title="plugins.generic.academicCertificate.settings.appearance"}
-
-		{* Font Family *}
-		{fbvFormSection title="plugins.generic.academicCertificate.settings.fontFamily"}
-			{fbvElement type="select" id="fontFamily" from=$fontOptions selected=$fontFamily translate=false defaultValue="helvetica"}
-			<p class="description" style="color: #996600; margin-top: 5px;">
-				{translate key="plugins.generic.academicCertificate.settings.fontUnicodeWarning"}
-			</p>
-		{/fbvFormSection}
-
-		{* Font Size *}
-		{fbvFormSection title="plugins.generic.academicCertificate.settings.fontSize"}
-			{fbvElement type="text" id="fontSize" value=$fontSize|default:12 size=$fbvStyles.size.SMALL}
-		{/fbvFormSection}
-
-		{* Page Orientation *}
-		{fbvFormSection title="plugins.generic.academicCertificate.settings.pageOrientation" description="plugins.generic.academicCertificate.settings.pageOrientationDescription"}
-			{fbvElement type="select" id="pageOrientation" from=$orientationOptions selected=$pageOrientation translate=false defaultValue="L"}
-		{/fbvFormSection}
-
-		{* Text Color *}
-		{fbvFormSection title="plugins.generic.academicCertificate.settings.textColor" description="plugins.generic.academicCertificate.settings.textColorDescription"}
-			<div class="pkp_helpers_clear">
-				<div style="margin-bottom: 10px;">
-					<label for="colorPicker">Color Picker:</label>
-					<input type="color" id="colorPicker" style="width: 60px; height: 30px; border: 1px solid #ccc; cursor: pointer;" />
-					<span id="colorPreview" style="display: inline-block; width: 30px; height: 30px; border: 1px solid #ccc; margin-left: 5px; vertical-align: middle;"></span>
-				</div>
-				<div style="float:left; margin-right: 10px;">
-					<label for="textColorR">R:</label>
-					{fbvElement type="text" id="textColorR" value=$textColorR|default:0 size=$fbvStyles.size.SMALL inline=true}
-				</div>
-				<div style="float:left; margin-right: 10px;">
-					<label for="textColorG">G:</label>
-					{fbvElement type="text" id="textColorG" value=$textColorG|default:0 size=$fbvStyles.size.SMALL inline=true}
-				</div>
-				<div style="float:left;">
-					<label for="textColorB">B:</label>
-					{fbvElement type="text" id="textColorB" value=$textColorB|default:0 size=$fbvStyles.size.SMALL inline=true}
-				</div>
-			</div>
-		{/fbvFormSection}
-
-	{/fbvFormArea}
-
-	{fbvFormArea id="certificateTypes" title="plugins.generic.academicCertificate.settings.certificateTypes"}
-
-		{fbvFormSection list=true}
-			{fbvElement type="checkbox" id="enableReviewerCertificates" value="1" checked=$enableReviewerCertificates|default:true label="plugins.generic.academicCertificate.settings.enableReviewerCertificates"}
-			{fbvElement type="checkbox" id="enableAcceptanceCertificates" value="1" checked=$enableAcceptanceCertificates|default:true label="plugins.generic.academicCertificate.settings.enableAcceptanceCertificates"}
-			{fbvElement type="checkbox" id="enableAuthorCertificates" value="1" checked=$enableAuthorCertificates|default:true label="plugins.generic.academicCertificate.settings.enableAuthorCertificates"}
-			{fbvElement type="checkbox" id="enableEditorCertificates" value="1" checked=$enableEditorCertificates|default:true label="plugins.generic.academicCertificate.settings.enableEditorCertificates"}
-			{fbvElement type="checkbox" id="hideReviewerSubmissionTitle" value="1" checked=$hideReviewerSubmissionTitle|default:true label="plugins.generic.academicCertificate.settings.hideReviewerSubmissionTitle"}
-		{/fbvFormSection}
-
-	{/fbvFormArea}
-
-	{fbvFormArea id="certificateEligibility" title="plugins.generic.academicCertificate.settings.eligibility"}
-
-		{* Certificate Number Prefix *}
-		{fbvFormSection title="plugins.generic.academicCertificate.settings.certificateNumberPrefix" description="plugins.generic.academicCertificate.settings.certificateNumberPrefixDescription"}
-			{fbvElement type="text" id="certificateNumberPrefix" value=$certificateNumberPrefix|default:'ACM' size=$fbvStyles.size.SMALL}
-		{/fbvFormSection}
-
-		{* Minimum Reviews *}
-		{fbvFormSection title="plugins.generic.academicCertificate.settings.minimumReviews" description="plugins.generic.academicCertificate.settings.minimumReviewsDescription" required=true}
-			{fbvElement type="text" id="minimumReviews" value=$minimumReviews|default:1 size=$fbvStyles.size.SMALL}
-		{/fbvFormSection}
-
-		{* Include QR Code *}
-		{fbvFormSection title="plugins.generic.academicCertificate.settings.verification" list=true}
-			{fbvElement type="checkbox" id="includeQRCode" value="1" checked=$includeQRCode label="plugins.generic.academicCertificate.settings.includeQRCode"}
-		{/fbvFormSection}
-
-	{/fbvFormArea}
-
-	{fbvFormButtons}
-	<p>
-		<a href="{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="preview"}" target="_blank" class="pkp_button">
-			{translate key="plugins.generic.academicCertificate.settings.previewCertificate"}
-		</a>
-	</p>
-</form>
-
-<!-- Certificate Statistics -->
-<div class="section" style="margin-top: 40px;">
-	<h2>{translate key="plugins.generic.academicCertificate.statistics.title"}</h2>
-	<p class="description">{translate key="plugins.generic.academicCertificate.statistics.description"}</p>
-
-	<div class="statistics-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 20px 0;">
-		<div class="stat-card" style="background: #f5f5f5; padding: 20px; border-radius: 5px; text-align: center;">
-			<h3 style="font-size: 2em; margin: 0; color: #007bff;">{$totalCertificates|default:0}</h3>
-			<p style="margin: 5px 0 0 0; color: #666;">{translate key="plugins.generic.academicCertificate.statistics.totalCertificates"}</p>
-		</div>
-		<div class="stat-card" style="background: #f5f5f5; padding: 20px; border-radius: 5px; text-align: center;">
-			<h3 style="font-size: 2em; margin: 0; color: #28a745;">{$totalDownloads|default:0}</h3>
-			<p style="margin: 5px 0 0 0; color: #666;">{translate key="plugins.generic.academicCertificate.statistics.totalDownloads"}</p>
-		</div>
-		<div class="stat-card" style="background: #f5f5f5; padding: 20px; border-radius: 5px; text-align: center;">
-			<h3 style="font-size: 2em; margin: 0; color: #ffc107;">{$uniqueReviewers|default:0}</h3>
-			<p style="margin: 5px 0 0 0; color: #666;">{translate key="plugins.generic.academicCertificate.statistics.uniqueReviewers"}</p>
-		</div>
-	</div>
-</div>
-
-<!-- Batch Certificate Generation -->
-<div class="section" style="margin-top: 40px; padding: 20px; background: #f9f9f9; border-radius: 5px;">
-	<h2>{translate key="plugins.generic.academicCertificate.batch.title"}</h2>
-	<p class="description">{translate key="plugins.generic.academicCertificate.batch.description"}</p>
-
-	<form id="batchGenerateForm" style="margin-top: 20px;">
-		<div style="margin-bottom: 15px;">
-			<label>{translate key="plugins.generic.academicCertificate.batch.selectReviewers"}</label>
-			<select id="batchReviewers" name="reviewerIds[]" multiple size="10" style="width: 100%; padding: 10px;">
-				{if $eligibleReviewers}
-					{foreach from=$eligibleReviewers item=reviewer}
-						<option value="{$reviewer.id}">{$reviewer.name} ({$reviewer.completedReviews} {translate key="plugins.generic.academicCertificate.batch.completedReviews"})</option>
-					{/foreach}
-				{else}
-					<option disabled>{translate key="plugins.generic.academicCertificate.batch.noEligibleReviewers"}</option>
-				{/if}
-			</select>
-			<p class="description" style="margin-top: 5px;">{translate key="plugins.generic.academicCertificate.batch.selectMultipleHint"}</p>
 		</div>
 
-		<button type="button" id="generateBatchBtn" class="pkp_button" style="background: #28a745; color: white;">
-			{translate key="plugins.generic.academicCertificate.batch.generate"}
-		</button>
-		<span id="batchProgress" style="margin-left: 15px; display: none;">
-			<span class="pkp_spinner"></span> {translate key="plugins.generic.academicCertificate.batch.generating"}
-		</span>
+		{* Sticky Save/Cancel Bar for the Form Tabs *}
+		<div class="acm-form-footer">
+			<a href="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="preview"}" target="_blank" rel="noopener" class="acm-btn acm-btn-secondary">
+				{translate key="plugins.generic.academicCertificate.settings.previewCertificate"}
+			</a>
+			{if $isStandaloneStudio}
+				{fbvFormButtons submitText="common.save" hideCancel=true}
+			{else}
+				{fbvFormButtons}
+			{/if}
+		</div>
 	</form>
 
-	<div id="batchResult" style="margin-top: 20px; display: none;"></div>
-</div>
+	{* PANEL 4: Tools & Statistics (outside #certificateSettingsForm to avoid nested <form>) *}
+	<div class="acm-studio-panel" role="tabpanel" aria-labelledby="acm-tab-tools" data-studio-panel="tools" hidden="until-found">
+		<div class="acm-panel-inner">
+			<section class="acm-card">
+				<div class="acm-card-header">
+					<div>
+						<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.statistics.title"}</h3>
+						<p class="acm-card-desc">{translate key="plugins.generic.academicCertificate.statistics.description"}</p>
+					</div>
+				</div>
 
-<!-- Manual Acceptance Certificate Issuance -->
-<div class="section" style="margin-top: 40px; padding: 20px; background: #f0f7ff; border-radius: 5px;">
-	<h2>{translate key="plugins.generic.academicCertificate.issueAcceptance.title"}</h2>
-	<p class="description">{translate key="plugins.generic.academicCertificate.issueAcceptance.description"}</p>
+				<div class="acm-kpi-grid">
+					<div class="acm-kpi-card">
+						<div class="acm-kpi-icon is-blue" aria-hidden="true">
+							<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+								<path d="M14 2v6h6" />
+							</svg>
+						</div>
+						<div>
+							<p class="acm-kpi-value">{$totalCertificates|default:0|escape}</p>
+							<p class="acm-kpi-label">{translate key="plugins.generic.academicCertificate.statistics.totalCertificates"}</p>
+						</div>
+					</div>
+					<div class="acm-kpi-card">
+						<div class="acm-kpi-icon is-emerald" aria-hidden="true">
+							<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+								<polyline points="7 10 12 15 17 10" />
+								<line x1="12" x2="12" y1="15" y2="3" />
+							</svg>
+						</div>
+						<div>
+							<p class="acm-kpi-value">{$totalDownloads|default:0|escape}</p>
+							<p class="acm-kpi-label">{translate key="plugins.generic.academicCertificate.statistics.totalDownloads"}</p>
+						</div>
+					</div>
+					<div class="acm-kpi-card">
+						<div class="acm-kpi-icon is-amber" aria-hidden="true">
+							<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+								<circle cx="9" cy="7" r="4" />
+								<path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+								<path d="M16 3.13a4 4 0 0 1 0 7.75" />
+							</svg>
+						</div>
+						<div>
+							<p class="acm-kpi-value">{$uniqueReviewers|default:0|escape}</p>
+							<p class="acm-kpi-label">{translate key="plugins.generic.academicCertificate.statistics.uniqueReviewers"}</p>
+						</div>
+					</div>
+				</div>
+			</section>
 
-	<div style="margin-top: 15px;">
-		<label for="issueAcceptanceSubmissionId">{translate key="plugins.generic.academicCertificate.issueAcceptance.submissionId"}</label>
-		<input type="number" id="issueAcceptanceSubmissionId" min="1" style="width: 200px; margin-left: 10px; padding: 5px;" />
-		<button type="button" id="issueAcceptanceBtn" class="pkp_button" style="margin-left: 10px;">
-			{translate key="plugins.generic.academicCertificate.issueAcceptance.issue"}
-		</button>
-		<span id="issueAcceptanceProgress" style="margin-left: 15px; display: none;">
-			<span class="pkp_spinner"></span> {translate key="plugins.generic.academicCertificate.issueAcceptance.issuing"}
-		</span>
+			<div class="acm-tools-grid">
+				{* Batch Certificate Generation *}
+				<section class="acm-card">
+					<div class="acm-card-header">
+						<div>
+							<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.batch.title"}</h3>
+							<p class="acm-card-desc">{translate key="plugins.generic.academicCertificate.batch.description"}</p>
+						</div>
+					</div>
+
+					<form id="batchGenerateForm">
+						<label for="batchReviewers" style="display:block; font-size:0.8125rem; font-weight:600; margin-bottom:0.4rem;">
+							{translate key="plugins.generic.academicCertificate.batch.selectReviewers"}
+						</label>
+						<select id="batchReviewers" name="reviewerIds[]" multiple size="8" class="acm-select-multi">
+							{if $eligibleReviewers}
+								{foreach from=$eligibleReviewers item=reviewer}
+									<option value="{$reviewer.id|escape}">{$reviewer.name|escape} ({$reviewer.completedReviews|escape} {translate key="plugins.generic.academicCertificate.batch.completedReviews"})</option>
+								{/foreach}
+							{else}
+								<option disabled>{translate key="plugins.generic.academicCertificate.batch.noEligibleReviewers"}</option>
+							{/if}
+						</select>
+						<p class="description" style="margin:0.4rem 0 0.85rem;">{translate key="plugins.generic.academicCertificate.batch.selectMultipleHint"}</p>
+
+						<div class="acm-inline-actions">
+							<button type="button" id="generateBatchBtn" class="acm-btn acm-btn-primary">
+								{translate key="plugins.generic.academicCertificate.batch.generate"}
+							</button>
+							<span id="batchProgress" class="acm-progress-inline" style="display: none;">
+								<span class="pkp_spinner"></span> {translate key="plugins.generic.academicCertificate.batch.generating"}
+							</span>
+						</div>
+					</form>
+
+					<div id="batchResult" role="status" aria-live="polite" style="display: none;"></div>
+				</section>
+
+				{* Manual Acceptance Certificate Issuance *}
+				<section class="acm-card">
+					<div class="acm-card-header">
+						<div>
+							<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.issueAcceptance.title"}</h3>
+							<p class="acm-card-desc">{translate key="plugins.generic.academicCertificate.issueAcceptance.description"}</p>
+						</div>
+					</div>
+
+					<label for="issueAcceptanceSubmissionId" style="display:block; font-size:0.8125rem; font-weight:600;">
+						{translate key="plugins.generic.academicCertificate.issueAcceptance.submissionId"}
+					</label>
+					<div class="acm-inline-input-row">
+						<input type="number" id="issueAcceptanceSubmissionId" min="1" class="acm-number-input" />
+						<button type="button" id="issueAcceptanceBtn" class="acm-btn acm-btn-primary">
+							{translate key="plugins.generic.academicCertificate.issueAcceptance.issue"}
+						</button>
+						<span id="issueAcceptanceProgress" class="acm-progress-inline" style="display: none;">
+							<span class="pkp_spinner"></span> {translate key="plugins.generic.academicCertificate.issueAcceptance.issuing"}
+						</span>
+					</div>
+
+					<div id="issueAcceptanceResult" role="status" aria-live="polite" style="display: none;"></div>
+				</section>
+			</div>
+		</div>
 	</div>
-
-	<div id="issueAcceptanceResult" style="margin-top: 15px; display: none;"></div>
 </div>
-
-<script>
-$(document).ready(function() {ldelim}
-	// Debug: Log that script is loaded
-	if (console && console.log) {ldelim}
-		console.log('AcademicCertificate: Batch generation script loaded');
-	{rdelim}
-
-	$('#generateBatchBtn').on('click', function() {ldelim}
-		if (console && console.log) {ldelim}
-			console.log('AcademicCertificate: Generate batch button clicked');
-		{rdelim}
-
-		var selectedReviewers = $('#batchReviewers').val();
-		if (!selectedReviewers || selectedReviewers.length === 0) {ldelim}
-			alert('{translate key="plugins.generic.academicCertificate.batch.noSelection" escape="js"}');
-			return;
-		{rdelim}
-
-		// Show progress
-		$('#batchProgress').show();
-		$('#generateBatchBtn').prop('disabled', true);
-
-		// Get CSRF token from the main form
-		var csrfToken = $('#certificateSettingsForm input[name="csrfToken"]').val();
-
-		// Build the URL
-		var ajaxUrl = '{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="generateBatch" escape=false}';
-
-		// Debug logging
-		if (console && console.log) {ldelim}
-			console.log('AcademicCertificate: Batch certificate generation started');
-			console.log('AcademicCertificate: Selected reviewers:', selectedReviewers);
-			console.log('AcademicCertificate: CSRF token present:', !!csrfToken);
-			console.log('AcademicCertificate: AJAX URL:', ajaxUrl);
-		{rdelim}
-
-		$.ajax({ldelim}
-			url: ajaxUrl,
-			type: 'POST',
-			data: {ldelim}
-				reviewerIds: selectedReviewers,
-				csrfToken: csrfToken
-			{rdelim},
-			success: function(response) {ldelim}
-				$('#batchProgress').hide();
-				$('#generateBatchBtn').prop('disabled', false);
-
-				// Debug logging
-				if (console && console.log) {ldelim}
-					console.log('Batch generation response:', response);
-				{rdelim}
-
-				try {ldelim}
-					var data = typeof response === 'string' ? JSON.parse(response) : response;
-					if (data.status) {ldelim}
-						var generatedCount = data.content && data.content.generated ? data.content.generated : 0;
-
-						// Show success message
-						if (generatedCount > 0) {ldelim}
-							$('#batchResult').html(
-								'<div style="padding: 15px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 5px; color: #155724; margin-bottom: 15px;">' +
-								'<strong>✓ Success!</strong> Generated ' + generatedCount + ' certificate(s). Reviewers can now download their certificates.' +
-								'</div>'
-							).show();
-						{rdelim} else {ldelim}
-							$('#batchResult').html(
-								'<div style="padding: 15px; background: #fff3cd; border: 1px solid #ffeeba; border-radius: 5px; color: #856404; margin-bottom: 15px;">' +
-								'<strong>⚠ No certificates generated.</strong> Selected reviewers either already have certificates or don\'t have completed reviews.' +
-								'</div>'
-							).show();
-						{rdelim}
-
-						// Clear the selection
-						$('#batchReviewers').val(null).trigger('change');
-
-						// Don't reload page - let user continue working
-						// Statistics will update on next settings open
-					{rdelim} else {ldelim}
-						$('#batchResult').html(
-							'<div style="padding: 15px; background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; color: #721c24;">' +
-							'<strong>✗ Error:</strong> ' + (data.content || 'Failed to generate certificates') +
-							'</div>'
-						).show();
-					{rdelim}
-				{rdelim} catch (e) {ldelim}
-					if (console && console.error) {ldelim}
-						console.error('Failed to parse response:', e);
-					{rdelim}
-					$('#batchResult').html(
-						'<div style="padding: 15px; background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; color: #721c24;">' +
-						'<strong>Error:</strong> Invalid response format' +
-						'</div>'
-					).show();
-				{rdelim}
-			{rdelim},
-			error: function(xhr, status, error) {ldelim}
-				$('#batchProgress').hide();
-				$('#generateBatchBtn').prop('disabled', false);
-
-				// Debug logging
-				if (console && console.error) {ldelim}
-					console.error('Batch generation failed:', status, error);
-					console.error('Response:', xhr.responseText);
-				{rdelim}
-
-				$('#batchResult').html(
-					'<div style="padding: 15px; background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; color: #721c24;">' +
-					'<strong>Error:</strong> {translate key="plugins.generic.academicCertificate.batch.error" escape="js"}' +
-					'</div>'
-				).show();
-			{rdelim}
-		{rdelim});
-	{rdelim});
-
-	$('#issueAcceptanceBtn').on('click', function() {ldelim}
-		var submissionId = parseInt($('#issueAcceptanceSubmissionId').val(), 10);
-		if (!submissionId || submissionId < 1) {ldelim}
-			alert('{translate key="plugins.generic.academicCertificate.error.invalidSubmissionId" escape="js"}');
-			return;
-		{rdelim}
-
-		var csrfToken = $('#certificateSettingsForm input[name="csrfToken"]').val();
-		var ajaxUrl = '{url router=$smarty.const.ROUTE_COMPONENT op="manage" category="generic" plugin=$pluginName verb="issueAcceptance" escape=false}';
-
-		$('#issueAcceptanceProgress').show();
-		$('#issueAcceptanceBtn').prop('disabled', true);
-
-		$.ajax({ldelim}
-			url: ajaxUrl,
-			type: 'POST',
-			data: {ldelim}
-				submissionId: submissionId,
-				csrfToken: csrfToken
-			{rdelim},
-			success: function(response) {ldelim}
-				$('#issueAcceptanceProgress').hide();
-				$('#issueAcceptanceBtn').prop('disabled', false);
-
-				try {ldelim}
-					var data = typeof response === 'string' ? JSON.parse(response) : response;
-					if (data.status) {ldelim}
-						var message = (data.content && data.content.message) ? data.content.message : '{translate key="plugins.generic.academicCertificate.issueAcceptance.success" escape="js"}';
-						$('#issueAcceptanceResult').html(
-							'<div style="padding: 15px; background: #d4edda; border: 1px solid #c3e6cb; border-radius: 5px; color: #155724;">' +
-							'<strong>✓</strong> ' + message +
-							'</div>'
-						).show();
-					{rdelim} else {ldelim}
-						$('#issueAcceptanceResult').html(
-							'<div style="padding: 15px; background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; color: #721c24;">' +
-							'<strong>✗</strong> ' + (data.content || 'Failed') +
-							'</div>'
-						).show();
-					{rdelim}
-				{rdelim} catch (e) {ldelim}
-					$('#issueAcceptanceResult').html(
-						'<div style="padding: 15px; background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; color: #721c24;">' +
-						'<strong>Error:</strong> Invalid response format' +
-						'</div>'
-					).show();
-				{rdelim}
-			{rdelim},
-			error: function() {ldelim}
-				$('#issueAcceptanceProgress').hide();
-				$('#issueAcceptanceBtn').prop('disabled', false);
-				$('#issueAcceptanceResult').html(
-					'<div style="padding: 15px; background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 5px; color: #721c24;">' +
-					'<strong>Error:</strong> {translate key="plugins.generic.academicCertificate.issueAcceptance.error" escape="js"}' +
-					'</div>'
-				).show();
-			{rdelim}
-		{rdelim});
-	{rdelim});
-{rdelim});
-</script>
-
-<style>
-.template-variables {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 5px;
-	list-style: none;
-	padding: 10px;
-	background: #f5f5f5;
-	border-radius: 3px;
-}
-
-.template-variables li {
-	font-size: 0.9em;
-}
-
-.template-variables code {
-	background: #fff;
-	padding: 2px 5px;
-	border-radius: 2px;
-	font-family: monospace;
-}
-</style>

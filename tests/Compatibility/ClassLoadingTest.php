@@ -1,11 +1,11 @@
 <?php
 /**
- * @file tests/compatibility/ClassLoadingTest.php
+ * @file tests/Compatibility/ClassLoadingTest.php
  *
- * OJS 3.5 Class Loading Compatibility Tests
+ * OJS 3.5 LTS Class Loading Compatibility Tests
  *
- * Tests that all classes use fully qualified namespaces and can be loaded
- * correctly in OJS 3.5's stricter class loading environment.
+ * Tests that all classes use proper namespaces/imports and can be loaded
+ * correctly in OJS 3.5 LTS's stricter class loading environment.
  */
 
 namespace APP\plugins\generic\academicCertificate\tests\compatibility;
@@ -22,7 +22,7 @@ class ClassLoadingTest {
      */
     public function runAll() {
         echo "=================================\n";
-        echo "OJS 3.5 CLASS LOADING TESTS\n";
+        echo "OJS 3.5 LTS CLASS LOADING TESTS\n";
         echo "=================================\n\n";
 
         $this->testCertificateClassNamespace();
@@ -36,7 +36,17 @@ class ClassLoadingTest {
     }
 
     /**
-     * Test Certificate class extends fully qualified DataObject
+     * Check whether a class reference is either imported with `use` or fully qualified.
+     */
+    private function hasClassReference(string $content, string $fqcn, string $shortName): bool {
+        $escapedFqcn = preg_quote($fqcn, '/');
+        $hasUse = (bool) preg_match('/^use\s+' . $escapedFqcn . '\s*;/m', $content);
+        $hasQualified = (bool) preg_match('/\\\\' . $escapedFqcn . '/', $content);
+        return $hasUse || $hasQualified;
+    }
+
+    /**
+     * Test Certificate class extends PKP\core\DataObject and imports Core
      */
     private function testCertificateClassNamespace() {
         echo "[TEST] Certificate class namespace...\n";
@@ -44,27 +54,29 @@ class ClassLoadingTest {
         $file = dirname(__DIR__, 2) . '/classes/Certificate.php';
         $content = file_get_contents($file);
 
-        // Check for correct parent class
-        if (preg_match('/class\s+Certificate\s+extends\s+\\\\PKP\\\\core\\\\DataObject/', $content)) {
-            echo "  ✓ Certificate extends \\PKP\\core\\DataObject\n";
+        $extendsQualified = (bool) preg_match('/class\s+Certificate\s+extends\s+\\\\PKP\\\\core\\\\DataObject/', $content);
+        $extendsImported = (bool) (
+            preg_match('/^use\s+PKP\\\\core\\\\DataObject;/m', $content) &&
+            preg_match('/class\s+Certificate\s+extends\s+DataObject/', $content)
+        );
+
+        if ($extendsQualified || $extendsImported) {
+            echo "  ✓ Certificate extends PKP\\core\\DataObject\n";
             $this->passed++;
-        } else if (preg_match('/class\s+Certificate\s+extends\s+DataObject/', $content)) {
-            $this->addError("Certificate extends unqualified 'DataObject' - should be '\\PKP\\core\\DataObject'");
         } else {
-            $this->addError("Certificate class parent declaration not found");
+            $this->addError("Certificate does not extend PKP\\core\\DataObject");
         }
 
-        // Check for Core::getCurrentDate() calls
-        if (preg_match_all('/([^\\\\])Core::getCurrentDate/', $content, $matches, PREG_OFFSET_CAPTURE)) {
-            $this->addError("Found unqualified Core::getCurrentDate() in Certificate.php");
-        } else {
-            echo "  ✓ All Core::getCurrentDate() calls are fully qualified\n";
+        if ($this->hasClassReference($content, 'PKP\\core\\Core', 'Core')) {
+            echo "  ✓ Core references in Certificate.php are properly namespaced\n";
             $this->passed++;
+        } else {
+            $this->addError("Missing PKP\\core\\Core namespace import or qualification in Certificate.php");
         }
     }
 
     /**
-     * Test all Core class references are fully qualified
+     * Test all Core class references are properly namespaced
      */
     private function testCoreClassReferences() {
         echo "\n[TEST] Core class references...\n";
@@ -72,7 +84,7 @@ class ClassLoadingTest {
         $files = [
             'classes/Certificate.php',
             'AcademicCertificatePlugin.php',
-            'controllers/CertificateHandler.php'
+            'controllers/CertificateHandler.php',
         ];
 
         foreach ($files as $file) {
@@ -83,13 +95,10 @@ class ClassLoadingTest {
             }
 
             $content = file_get_contents($fullPath);
-
-            // Check for unqualified Core:: references (not preceded by backslash or namespace)
-            // Match Core:: but not \Core:: or PKP\core\Core::
-            if (preg_match('/(?<!\\\\)(?<!\\\\PKP\\\\core\\\\)Core::/', $content)) {
-                $this->addError("Unqualified Core:: reference in $file");
+            if (strpos($content, 'Core::') !== false && !$this->hasClassReference($content, 'PKP\\core\\Core', 'Core')) {
+                $this->addError("Unqualified Core:: reference without `use PKP\\core\\Core;` in $file");
             } else {
-                echo "  ✓ $file uses qualified Core references\n";
+                echo "  ✓ $file uses properly namespaced Core references\n";
                 $this->passed++;
             }
         }
@@ -104,16 +113,20 @@ class ClassLoadingTest {
         $file = dirname(__DIR__, 2) . '/classes/CertificateDAO.php';
         $content = file_get_contents($file);
 
-        // Check parent class
-        if (preg_match('/class\s+CertificateDAO\s+extends\s+\\\\PKP\\\\db\\\\DAO/', $content)) {
-            echo "  ✓ CertificateDAO extends \\PKP\\db\\DAO\n";
+        $extendsQualified = (bool) preg_match('/class\s+CertificateDAO\s+extends\s+\\\\PKP\\\\db\\\\DAO/', $content);
+        $extendsImported = (bool) (
+            preg_match('/^use\s+PKP\\\\db\\\\DAO;/m', $content) &&
+            preg_match('/class\s+CertificateDAO\s+extends\s+DAO/', $content)
+        );
+
+        if ($extendsQualified || $extendsImported) {
+            echo "  ✓ CertificateDAO extends PKP\\db\\DAO\n";
             $this->passed++;
-        } else if (preg_match('/class\s+CertificateDAO\s+extends\s+DAO/', $content)) {
-            $this->addError("CertificateDAO extends unqualified 'DAO'");
+        } else {
+            $this->addError("CertificateDAO does not extend PKP\\db\\DAO");
         }
 
-        // Check use statements
-        if (preg_match('/use\s+PKP\\\\db\\\\DAOResultFactory;/', $content)) {
+        if (preg_match('/^use\s+PKP\\\\db\\\\DAOResultFactory;/m', $content)) {
             echo "  ✓ DAOResultFactory properly imported\n";
             $this->passed++;
         }
@@ -128,54 +141,67 @@ class ClassLoadingTest {
         $file = dirname(__DIR__, 2) . '/AcademicCertificatePlugin.php';
         $content = file_get_contents($file);
 
-        // Check parent class
-        if (preg_match('/class\s+AcademicCertificatePlugin\s+extends\s+\\\\PKP\\\\plugins\\\\GenericPlugin/', $content)) {
-            echo "  ✓ Plugin extends \\PKP\\plugins\\GenericPlugin\n";
+        $extendsQualified = (bool) preg_match('/class\s+AcademicCertificatePlugin\s+extends\s+\\\\PKP\\\\plugins\\\\GenericPlugin/', $content);
+        $extendsImported = (bool) (
+            preg_match('/^use\s+PKP\\\\plugins\\\\GenericPlugin;/m', $content) &&
+            preg_match('/class\s+AcademicCertificatePlugin\s+extends\s+GenericPlugin/', $content)
+        );
+
+        if ($extendsQualified || $extendsImported) {
+            echo "  ✓ Plugin extends PKP\\plugins\\GenericPlugin\n";
             $this->passed++;
+        } else {
+            $this->addError("Plugin does not extend PKP\\plugins\\GenericPlugin");
         }
 
-        // Check for important use statements
         $requiredUses = [
-            'PKP\\core\\JSONMessage',
-            'PKP\\linkAction\\LinkAction',
-            'APP\\facades\\Repo'
+            'PKP\\plugins\\GenericPlugin',
+            'PKP\\db\\DAORegistry',
+            'PKP\\plugins\\Hook',
+            'APP\\core\\Application',
         ];
 
         foreach ($requiredUses as $useClass) {
-            if (preg_match('/use\s+' . preg_quote($useClass, '/') . ';/', $content)) {
+            if (preg_match('/^use\s+' . preg_quote($useClass, '/') . ';/m', $content)) {
                 echo "  ✓ Imports $useClass\n";
                 $this->passed++;
+            } else {
+                $this->addError("Missing import $useClass in AcademicCertificatePlugin.php");
             }
         }
     }
 
     /**
-     * Scan all PHP files for common unqualified references
+     * Scan plugin PHP files for unqualified references without matching `use` statements
      */
     private function testAllFilesForUnqualifiedReferences() {
-        echo "\n[TEST] Scanning all files for unqualified references...\n";
+        echo "\n[TEST] Scanning all plugin files for unqualified references...\n";
 
-        $baseDir = dirname(__DIR__, 2);
+        $baseDir = str_replace('\\', '/', dirname(__DIR__, 2));
         $phpFiles = $this->getPhpFiles($baseDir);
 
-        $problematicPatterns = [
-            '/(?<!\\\\)(?<!\\\\PKP\\\\core\\\\)Core::getCurrentDate/' => 'Unqualified Core::getCurrentDate()',
-            '/(?<!\\\\)(?<!\w)DataObject(?!\w)/' => 'Unqualified DataObject reference',
-            '/(?<!\\\\)(?<!\\\\PKP\\\\db\\\\)class\s+\w+DAO\s+extends\s+DAO/' => 'Unqualified DAO parent class'
+        $checks = [
+            'PKP\\core\\Core' => [
+                'pattern' => '/(?<!\\\\)(?<!\\\\PKP\\\\core\\\\)Core::getCurrentDate/',
+                'description' => 'Unqualified Core::getCurrentDate()',
+            ],
+            'PKP\\core\\DataObject' => [
+                'pattern' => '/extends\s+DataObject(?!\w)/',
+                'description' => 'Unqualified DataObject parent class',
+            ],
+            'PKP\\db\\DAO' => [
+                'pattern' => '/class\s+\w+DAO\s+extends\s+DAO(?!\w)/',
+                'description' => 'Unqualified DAO parent class',
+            ],
         ];
 
         foreach ($phpFiles as $file) {
             $relativePath = str_replace($baseDir . '/', '', $file);
             $content = file_get_contents($file);
 
-            foreach ($problematicPatterns as $pattern => $description) {
-                if (preg_match($pattern, $content)) {
-                    // Skip test files and vendor directories
-                    if (strpos($file, '/tests/') === false && 
-                        strpos($file, '/lib/') === false &&
-                        strpos($file, '/vendor/') === false) {
-                        $this->addError("$description in $relativePath");
-                    }
+            foreach ($checks as $fqcn => $check) {
+                if (preg_match($check['pattern'], $content) && !preg_match('/^use\s+' . preg_quote($fqcn, '/') . ';/m', $content)) {
+                    $this->addError("{$check['description']} without `use $fqcn;` in $relativePath");
                 }
             }
         }
@@ -187,7 +213,7 @@ class ClassLoadingTest {
     }
 
     /**
-     * Get all PHP files in directory recursively
+     * Get all PHP files in plugin directory recursively (excluding tests, lib, vendor, ojs-test)
      */
     private function getPhpFiles($dir) {
         $files = [];
@@ -196,14 +222,14 @@ class ClassLoadingTest {
         );
 
         foreach ($iterator as $file) {
-            if ($file->isFile() && 
-                ($file->getExtension() === 'php' || 
+            if ($file->isFile() &&
+                ($file->getExtension() === 'php' ||
                  pathinfo($file->getFilename(), PATHINFO_EXTENSION) === 'inc.php')) {
-                // Skip test files, lib, vendor
-                $path = $file->getPathname();
-                if (strpos($path, '/tests/') === false && 
+                $path = str_replace('\\', '/', $file->getPathname());
+                if (strpos($path, '/tests/') === false &&
                     strpos($path, '/lib/') === false &&
-                    strpos($path, '/vendor/') === false) {
+                    strpos($path, '/vendor/') === false &&
+                    strpos($path, '/ojs-test/') === false) {
                     $files[] = $path;
                 }
             }
@@ -255,7 +281,7 @@ class ClassLoadingTest {
         }
 
         if (count($this->errors) === 0) {
-            echo "\n✓ ALL TESTS PASSED - OJS 3.5 COMPATIBLE!\n";
+            echo "\n✓ ALL TESTS PASSED - OJS 3.5 LTS COMPATIBLE!\n";
         } else {
             echo "\n✗ TESTS FAILED - FIX ERRORS ABOVE\n";
         }

@@ -23,6 +23,7 @@ use PKP\core\Core;
 use APP\core\Application;
 use APP\template\TemplateManager;
 use APP\plugins\generic\academicCertificate\classes\CertificateLayout;
+use APP\plugins\generic\academicCertificate\classes\CertificateTemplatePresets;
 use Exception;
 
 class CertificateSettingsForm extends Form {
@@ -127,6 +128,7 @@ class CertificateSettingsForm extends Form {
      */
     public function initData() {
         try {
+            $this->setData('templatePreset', $this->plugin->getSetting($this->contextId, 'templatePreset') ?? CertificateTemplatePresets::PRESET_CUSTOM);
             $this->setData('headerText', $this->plugin->getSetting($this->contextId, 'headerText') ?? '');
             $this->setData('bodyTemplate', $this->plugin->getSetting($this->contextId, 'bodyTemplate') ?? '');
             $this->setData('footerText', $this->plugin->getSetting($this->contextId, 'footerText') ?? '');
@@ -164,6 +166,7 @@ class CertificateSettingsForm extends Form {
         } catch (Exception $e) {
             error_log('AcademicCertificate: Error initializing form data: ' . $e->getMessage());
             // Set default values on error
+            $this->setData('templatePreset', CertificateTemplatePresets::PRESET_CUSTOM);
             $this->setData('headerText', '');
             $this->setData('bodyTemplate', '');
             $this->setData('footerText', '');
@@ -204,6 +207,7 @@ class CertificateSettingsForm extends Form {
      */
     public function readInputData() {
         $this->readUserVars(array(
+            'templatePreset',
             'headerText',
             'bodyTemplate',
             'footerText',
@@ -370,6 +374,28 @@ class CertificateSettingsForm extends Form {
         );
         $templateMgr->assign('acceptanceTemplateVariables', $acceptanceTemplateVariables);
 
+        $authorTemplateVariables = array(
+            '{{$articleTitle}}',
+            '{{$authors}}',
+            '{{$authorName}}',
+            '{{$correspondingAuthor}}',
+            '{{$journalName}}',
+            '{{$journalAcronym}}',
+            '{{$publicationDate}}',
+            '{{$publicationYear}}',
+            '{{$certificateCode}}',
+            '{{$certificateNumber}}',
+            '{{$currentDate}}',
+            '{{$currentYear}}',
+        );
+        $templateMgr->assign('authorTemplateVariables', $authorTemplateVariables);
+
+        require_once(dirname(__FILE__, 2) . '/CertificateTemplatePresets.php');
+        $presets = CertificateTemplatePresets::getPresets();
+        $templateMgr->assign('templatePreset', CertificateTemplatePresets::normalizeKey($this->getData('templatePreset')));
+        $templateMgr->assign('templatePresets', $presets);
+        $templateMgr->assign('templatePresetsJson', json_encode($presets, JSON_UNESCAPED_UNICODE));
+
         // Default templates
         require_once(dirname(__FILE__, 2) . '/CertificateGenerator.php');
         $defaultBodyTemplate = \APP\plugins\generic\academicCertificate\classes\CertificateGenerator::getDefaultBodyTemplate();
@@ -426,22 +452,6 @@ class CertificateSettingsForm extends Form {
         $templateMgr->assign('defaultBackgroundPreviewUrl', $defaultBg ? $this->buildBackgroundPreviewUrl($request, 'backgroundImage') : '');
         $templateMgr->assign('backgroundPreviewUrls', $backgroundPreviewUrls);
         $templateMgr->assign('certificateTypesForDesigner', $certificateTypesForDesigner);
-
-        $authorTemplateVariables = array(
-            '{{$articleTitle}}',
-            '{{$authors}}',
-            '{{$authorName}}',
-            '{{$correspondingAuthor}}',
-            '{{$journalName}}',
-            '{{$journalAcronym}}',
-            '{{$publicationDate}}',
-            '{{$publicationYear}}',
-            '{{$certificateCode}}',
-            '{{$certificateNumber}}',
-            '{{$currentDate}}',
-            '{{$currentYear}}',
-        );
-        $templateMgr->assign('authorTemplateVariables', $authorTemplateVariables);
 
         $backgroundImages = array();
         foreach (self::$backgroundImageFields as $field => $prefix) {
@@ -553,6 +563,8 @@ class CertificateSettingsForm extends Form {
      */
     public function execute(...$functionArgs) {
         try {
+            $presetKey = CertificateTemplatePresets::normalizeKey($this->getData('templatePreset'));
+            $this->plugin->updateSetting($this->contextId, 'templatePreset', $presetKey, 'string');
             $this->plugin->updateSetting($this->contextId, 'headerText', $this->getData('headerText'), 'string');
             $this->plugin->updateSetting($this->contextId, 'bodyTemplate', $this->getData('bodyTemplate'), 'string');
             $this->plugin->updateSetting($this->contextId, 'footerText', $this->getData('footerText'), 'string');
@@ -624,11 +636,12 @@ class CertificateSettingsForm extends Form {
      * @return string
      */
     private function buildBackgroundPreviewUrl($request, $field) {
-        $router = $request->getRouter();
-        return $router->url(
+        $dispatcher = $request->getDispatcher();
+        return $dispatcher->url(
             $request,
+            \PKP\core\PKPApplication::ROUTE_COMPONENT,
             null,
-            null,
+            'grid.settings.plugins.SettingsPluginGridHandler',
             'manage',
             null,
             array(

@@ -1,0 +1,18 @@
+parameters:
+    level: 2
+    paths:
+        - AcademicCertificatePlugin.php
+        - classes
+        - controllers
+    excludePaths:
+        - vendor
+        - tests
+        - ojs-test
+    bootstrapFiles:
+        - tests/bootstrap.php
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        - '#Call to an undefined method#'
+        - '#Class (AppLocale|HookRegistry|Validation|DB|Schema|TCPDF|MailTemplate) not found#'
+        - '#Function (import|__) not found#'
+        - '#Constant (ROLE_ID_|ASSOC_TYPE_|REVIEW_ASSIGNMENT_|ROUTE_PAGE|CORE_DATE_FORMAT)#'

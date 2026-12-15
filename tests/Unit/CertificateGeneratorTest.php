@@ -579,7 +579,6 @@ class CertificateGeneratorTest extends TestCase
     {
         $generator = new CertificateGenerator();
         $method = new \ReflectionMethod($generator, 'containsNonLatin');
-        $method->setAccessible(true);
 
         // Pure ASCII — should NOT trigger
         $this->assertFalse($method->invoke($generator, 'Hello World'));

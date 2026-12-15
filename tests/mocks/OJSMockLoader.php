@@ -15,11 +15,11 @@ class OJSMockLoader
     private static $initialized = false;
 
     /**
-     * Initialize OJS mocks for the specified version
+     * Initialize OJS mocks for OJS 3.5 LTS
      *
-     * @param string $version OJS version (3.3, 3.4, or 3.5)
+     * @param string $version OJS version (defaults to 3.5)
      */
-    public static function initialize(string $version = '3.4'): void
+    public static function initialize(string $version = '3.5'): void
     {
         if (self::$initialized) {
             return;
@@ -170,7 +170,7 @@ class OJSMockLoader
             ');
         }
 
-        // Create namespaced DAORegistry for OJS 3.4+/3.5
+        // Create namespaced DAORegistry for OJS 3.5
         if (!class_exists('PKP\db\DAORegistry')) {
             eval('
                 namespace PKP\db;
@@ -184,11 +184,15 @@ class OJSMockLoader
                     public static function registerDAO($name, $dao) {
                         self::$daos[$name] = $dao;
                     }
+
+                    public static function getDAOs() {
+                        return self::$daos;
+                    }
                 }
             ');
         }
 
-        // Create namespaced GenericPlugin for OJS 3.4+/3.5
+        // Create namespaced GenericPlugin for OJS 3.5
         if (!class_exists('PKP\plugins\GenericPlugin')) {
             eval('
                 namespace PKP\plugins;
@@ -228,12 +232,36 @@ class OJSMockLoader
                         return BASE_SYS_DIR . "/templates/" . $template;
                     }
 
+                    public function addLocaleData($locale = null) {
+                        return true;
+                    }
+
                     public function getCanEnable() {
                         return true;
                     }
 
                     public function getCanDisable() {
                         return true;
+                    }
+                }
+            ');
+        }
+
+        // Create namespaced PluginRegistry for OJS 3.5
+        if (!class_exists('PKP\plugins\PluginRegistry')) {
+            eval('
+                namespace PKP\plugins;
+                class PluginRegistry {
+                    private static $plugins = [];
+
+                    public static function &getPlugins($category = null) {
+                        if ($category !== null) {
+                            if (!isset(self::$plugins[$category])) {
+                                self::$plugins[$category] = [];
+                            }
+                            return self::$plugins[$category];
+                        }
+                        return self::$plugins;
                     }
                 }
             ');
@@ -614,6 +642,26 @@ class OJSMockLoader
                     public function getUser() {
                         return null;
                     }
+
+                    public function getBaseUrl() {
+                        return "https://journal.example.com";
+                    }
+                }
+            ');
+        }
+
+        // Create namespaced Application mock for OJS 3.5
+        if (!class_exists('APP\core\Application')) {
+            eval('
+                namespace APP\core;
+                class Application {
+                    public static function get() {
+                        return new self();
+                    }
+
+                    public function getRequest() {
+                        return new \PKPRequest();
+                    }
                 }
             ');
         }
@@ -711,12 +759,36 @@ class OJSMockLoader
     }
 
     /**
-     * Load OJS 3.5 specific mocks
+     * Load OJS 3.5 LTS specific mocks
      */
     private static function loadOJS35Specific(): void
     {
-        // Placeholder for OJS 3.5 specific changes
-        // Can be updated when 3.5 is released
+        if (!class_exists('PKP\facades\Locale')) {
+            eval('
+                namespace PKP\facades;
+                class Locale {
+                    public static function getLocale() {
+                        return "en";
+                    }
+                }
+            ');
+        }
+
+        if (!class_exists('PKP\mail\Mailable')) {
+            eval('
+                namespace PKP\mail;
+                class Mailable {
+                    public function __construct(array $variables = []) {}
+                }
+            ');
+        }
+
+        if (!trait_exists('PKP\mail\traits\Configurable')) {
+            eval('
+                namespace PKP\mail\traits;
+                trait Configurable {}
+            ');
+        }
     }
 
     /**

@@ -6,7 +6,7 @@ test.describe('Plugin Enable/Disable', () => {
     await loginAsAdmin(page);
   });
 
-  test('can enable the Reviewer Certificate Plugin', async ({ page }) => {
+  test('can enable Academic Certificate Manager for OJS', async ({ page }) => {
     await enablePlugin(page);
 
     // Navigate back to plugins to verify current state

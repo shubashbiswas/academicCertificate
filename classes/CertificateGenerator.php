@@ -19,6 +19,9 @@ use APP\facades\Repo;
 use APP\core\Application;
 use Exception;
 
+require_once(__DIR__ . '/CertificateTemplatePresets.php');
+require_once(__DIR__ . '/CertificateLayout.php');
+
 class CertificateGenerator {
 
     /** @var bool Whether TCPDF has been loaded */
@@ -276,7 +279,10 @@ class CertificateGenerator {
         // Add a page
         $pdf->AddPage();
 
-        // Apply background image if set
+        // Draw premade vector template design when a preset is selected
+        $this->applyPresetDesign($pdf);
+
+        // Apply custom background image if set
         $this->applyBackground($pdf);
 
         // Apply template settings
@@ -436,10 +442,19 @@ class CertificateGenerator {
         );
 
         $layout = $this->getLayoutForCurrentType();
+        $preset = $this->getActivePreset();
 
+        $bodyR = max(0, min(255, (int) $this->getTemplateSetting('textColorR', 0)));
+        $bodyG = max(0, min(255, (int) $this->getTemplateSetting('textColorG', 0)));
+        $bodyB = max(0, min(255, (int) $this->getTemplateSetting('textColorB', 0)));
+
+        if ($preset && isset($preset['accentColor'])) {
+            $pdf->SetTextColor($preset['accentColor'][0], $preset['accentColor'][1], $preset['accentColor'][2]);
+        }
         $pdf->SetFont($this->effectiveFont, 'B', round($baseFontSize * ($layout['header']['fontScale'] ?? 2.0)));
         $this->renderLayoutBlock($pdf, $headerText, $layout['header']);
 
+        $pdf->SetTextColor($bodyR, $bodyG, $bodyB);
         $pdf->SetFont($this->effectiveFont, '', round($baseFontSize * ($layout['body']['fontScale'] ?? 1.167)));
         $this->renderLayoutBlock($pdf, $bodyTemplate, $layout['body'], true);
 
@@ -458,6 +473,148 @@ class CertificateGenerator {
                 $this->renderLayoutBlock($pdf, $codeText, $codeCfg);
             }
         }
+    }
+
+    /**
+     * Resolve active premade preset definition if configured.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function getActivePreset(): ?array {
+        $presetKey = $this->getTemplateSetting('templatePreset', CertificateTemplatePresets::PRESET_CUSTOM);
+        return CertificateTemplatePresets::getPreset($presetKey);
+    }
+
+    /**
+     * Draw crisp vector frames, accent strips, shaded bands, and corner brackets
+     * for premade templates directly in TCPDF.
+     *
+     * @param \TCPDF $pdf
+     */
+    private function applyPresetDesign($pdf): void {
+        $preset = $this->getActivePreset();
+        if (!$preset) {
+            return;
+        }
+
+        $w = $pdf->getPageWidth();
+        $h = $pdf->getPageHeight();
+        $id = $preset['id'];
+        $accent = $preset['accentColor'];
+        $secondary = $preset['secondaryColor'];
+        $canvas = $preset['canvasColor'];
+
+        // Fill background tint if non-white
+        if ($canvas !== array(255, 255, 255)) {
+            $pdf->SetFillColor($canvas[0], $canvas[1], $canvas[2]);
+            $pdf->Rect(0, 0, $w, $h, 'F');
+        }
+
+        if ($id === CertificateTemplatePresets::PRESET_CLASSIC || $id === CertificateTemplatePresets::PRESET_ACADEMIC) {
+            // Thick outer frame
+            $outerColor = $accent;
+            $innerColor = ($id === CertificateTemplatePresets::PRESET_CLASSIC) ? $secondary : $accent;
+
+            $pdf->SetDrawColor($outerColor[0], $outerColor[1], $outerColor[2]);
+            $pdf->SetLineWidth(1.6);
+            $pdf->Rect(8, 8, $w - 16, $h - 16);
+
+            // Thin inner frame
+            $pdf->SetDrawColor($innerColor[0], $innerColor[1], $innerColor[2]);
+            $pdf->SetLineWidth(0.45);
+            $pdf->Rect(11, 11, $w - 22, $h - 22);
+
+            // Double-L gold corner brackets
+            $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->SetLineWidth(0.7);
+            $this->drawCornerBrackets($pdf, 13, 13, $w - 26, $h - 26, 9);
+
+            // Decorative horizontal rule below header with center diamond
+            $headerRuleY = ($id === CertificateTemplatePresets::PRESET_CLASSIC) ? 56 : 52;
+            $this->drawDiamondRule($pdf, $w * 0.22, $w * 0.78, $headerRuleY, $secondary);
+        } elseif ($id === CertificateTemplatePresets::PRESET_MODERN) {
+            // Full-height solid teal left accent strip
+            $pdf->SetFillColor($accent[0], $accent[1], $accent[2]);
+            $pdf->Rect(0, 0, 11, $h, 'F');
+
+            // Thin single-line teal inner border (top, right, bottom)
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(0.5);
+            $pdf->Line(11, 8, $w - 8, 8);
+            $pdf->Line($w - 8, 8, $w - 8, $h - 8);
+            $pdf->Line(11, $h - 8, $w - 8, $h - 8);
+
+            // Wide teal accent rule below header
+            $pdf->SetLineWidth(0.9);
+            $pdf->Line($w * 0.22, 52, $w * 0.84, 52);
+        } elseif ($id === CertificateTemplatePresets::PRESET_MINIMAL) {
+            // Single thin hairline dark-gray border
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(0.35);
+            $pdf->Rect(9, 9, $w - 18, $h - 18);
+
+            // Subtle light-gray rules framing the header
+            $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->SetLineWidth(0.25);
+            $pdf->Line($w * 0.20, 22, $w * 0.80, 22);
+            $pdf->Line($w * 0.20, 51, $w * 0.80, 51);
+        } elseif ($id === CertificateTemplatePresets::PRESET_CORPORATE) {
+            // Soft pale-blue header & footer bands
+            $pdf->SetFillColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->Rect(10, 0, $w - 10, $h * 0.22, 'F');
+            $pdf->Rect(10, $h * 0.86, $w - 10, $h * 0.14, 'F');
+
+            // Full-height solid corporate blue vertical left strip
+            $pdf->SetFillColor($accent[0], $accent[1], $accent[2]);
+            $pdf->Rect(0, 0, 10, $h, 'F');
+
+            // Solid blue horizontal rule at bottom of header band
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(1.0);
+            $pdf->Line(10, $h * 0.22, $w, $h * 0.22);
+        }
+    }
+
+    /**
+     * Draw L-shaped corner brackets inside a rectangle.
+     *
+     * @param \TCPDF $pdf
+     */
+    private function drawCornerBrackets($pdf, float $x, float $y, float $w, float $h, float $len): void {
+        // Top-left
+        $pdf->Line($x, $y, $x + $len, $y);
+        $pdf->Line($x, $y, $x, $y + $len);
+        // Top-right
+        $pdf->Line($x + $w - $len, $y, $x + $w, $y);
+        $pdf->Line($x + $w, $y, $x + $w, $y + $len);
+        // Bottom-left
+        $pdf->Line($x, $y + $h, $x + $len, $y + $h);
+        $pdf->Line($x, $y + $h - $len, $x, $y + $h);
+        // Bottom-right
+        $pdf->Line($x + $w - $len, $y + $h, $x + $w, $y + $h);
+        $pdf->Line($x + $w, $y + $h - $len, $x + $w, $y + $h);
+    }
+
+    /**
+     * Draw a horizontal rule with a centered diamond ornament.
+     *
+     * @param \TCPDF $pdf
+     * @param array<int,int> $color
+     */
+    private function drawDiamondRule($pdf, float $x1, float $x2, float $y, array $color): void {
+        $midX = ($x1 + $x2) / 2.0;
+        $d = 2.0;
+        $pdf->SetDrawColor($color[0], $color[1], $color[2]);
+        $pdf->SetFillColor($color[0], $color[1], $color[2]);
+        $pdf->SetLineWidth(0.4);
+        $pdf->Line($x1, $y, $midX - 4, $y);
+        $pdf->Line($midX + 4, $y, $x2, $y);
+        $pdf->Polygon(array(
+            $midX, $y - $d,
+            $midX + $d, $y,
+            $midX, $y + $d,
+            $midX - $d, $y,
+        ), 'F');
     }
 
     /**

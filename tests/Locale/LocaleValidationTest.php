@@ -3,8 +3,8 @@
 /**
  * @file tests/Locale/LocaleValidationTest.php
  *
- * Test suite for plugin localization files
- * Validates locale XML structure, completeness, and encoding
+ * Test suite for plugin localization files (OJS 3.5 LTS PO format).
+ * Validates locale directory names, PO structure, completeness, and encoding.
  */
 
 namespace APP\plugins\generic\academicCertificate\tests\Locale;
@@ -15,8 +15,13 @@ class LocaleValidationTest extends PHPUnitTestCase {
 
     private $baseDir;
     private $localeDir;
-    private $referenceLocale = 'en_US';
-    private $supportedLocales = ['en_US', 'uk_UA', 'ru_RU', 'es_ES', 'pt_BR', 'fr_FR', 'de_DE', 'it_IT', 'tr_TR', 'pl_PL', 'id_ID', 'nl_NL', 'cs_CZ', 'ca_ES', 'nb_NO', 'sv_SE', 'hr_HR', 'fi_FI', 'ro_RO'];
+    private $referenceLocale = 'en';
+    private $supportedLocales = [
+        'ar', 'bg', 'ca', 'cs', 'de', 'el', 'en', 'es', 'fa', 'fi',
+        'fr', 'he', 'hr', 'hu', 'id', 'it', 'ja', 'ko', 'lt', 'nb_NO',
+        'nl', 'pl', 'pt_BR', 'ro', 'ru', 'sk', 'sl', 'sv', 'tr', 'uk',
+        'zh_Hans',
+    ];
 
     protected function setUp(): void {
         parent::setUp();
@@ -25,9 +30,46 @@ class LocaleValidationTest extends PHPUnitTestCase {
     }
 
     /**
-     * Test that locale directories exist
+     * Parse a gettext .po file into an associative array of msgid => msgstr.
      */
-    public function testLocaleDirectoriesExist() {
+    private function parsePoFile(string $file): array {
+        $lines = file($file);
+        $entries = [];
+        $id = null;
+        $str = null;
+        $mode = null;
+
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if (preg_match('/^msgid\s+"(.*)"$/', $line, $m)) {
+                if ($id !== null && $id !== '') {
+                    $entries[$id] = $str;
+                }
+                $id = stripcslashes($m[1]);
+                $str = '';
+                $mode = 'id';
+            } elseif (preg_match('/^msgstr\s+"(.*)"$/', $line, $m)) {
+                $str = stripcslashes($m[1]);
+                $mode = 'str';
+            } elseif (preg_match('/^"(.*)"$/', $line, $m)) {
+                if ($mode === 'id') {
+                    $id .= stripcslashes($m[1]);
+                } elseif ($mode === 'str') {
+                    $str .= stripcslashes($m[1]);
+                }
+            }
+        }
+        if ($id !== null && $id !== '') {
+            $entries[$id] = $str;
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Test that OJS 3.5 LTS locale directories exist and no legacy XML files remain
+     */
+    public function testLocaleDirectoriesExist(): void {
         $this->assertDirectoryExists($this->localeDir, 'Locale directory should exist');
 
         foreach ($this->supportedLocales as $locale) {
@@ -36,71 +78,56 @@ class LocaleValidationTest extends PHPUnitTestCase {
                 $localeDirectory,
                 "Locale directory for {$locale} should exist"
             );
+            $this->assertFileDoesNotExist(
+                $localeDirectory . '/locale.xml',
+                "Legacy OJS 3.3 locale.xml should not exist for {$locale}"
+            );
         }
     }
 
     /**
-     * Test that locale XML files exist and are valid
+     * Test that locale.po files exist and are readable
      */
-    public function testLocaleFilesExist() {
+    public function testLocaleFilesExist(): void {
         foreach ($this->supportedLocales as $locale) {
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
+            $localeFile = $this->localeDir . '/' . $locale . '/locale.po';
             $this->assertFileExists(
                 $localeFile,
-                "Locale file for {$locale} should exist"
+                "PO locale file for {$locale} should exist"
             );
             $this->assertFileIsReadable(
                 $localeFile,
-                "Locale file for {$locale} should be readable"
+                "PO locale file for {$locale} should be readable"
             );
         }
     }
 
     /**
-     * Test that locale XML files are valid XML
+     * Test that all PO files have valid UTF-8 encoding and PO headers
      */
-    public function testLocaleFilesAreValidXML() {
+    public function testLocaleFilesHaveValidUTF8AndHeader(): void {
         foreach ($this->supportedLocales as $locale) {
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-
-            libxml_use_internal_errors(true);
-            $xml = simplexml_load_file($localeFile);
-            $errors = libxml_get_errors();
-            libxml_clear_errors();
-
-            $this->assertNotFalse(
-                $xml,
-                "Locale file for {$locale} should be valid XML. Errors: " .
-                implode(', ', array_map(function($err) {
-                    return $err->message;
-                }, $errors))
-            );
-        }
-    }
-
-    /**
-     * Test that all locale files have the correct encoding
-     */
-    public function testLocaleFilesHaveUTF8Encoding() {
-        foreach ($this->supportedLocales as $locale) {
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
+            $localeFile = $this->localeDir . '/' . $locale . '/locale.po';
             $content = file_get_contents($localeFile);
 
-            // Check for UTF-8 BOM (should not exist)
             $hasBOM = substr($content, 0, 3) === "\xEF\xBB\xBF";
             $this->assertFalse(
                 $hasBOM,
                 "Locale file for {$locale} should not have UTF-8 BOM"
             );
 
-            // Check XML declaration includes UTF-8
             $this->assertStringContainsString(
-                'encoding="UTF-8"',
+                'Content-Type: text/plain; charset=UTF-8',
                 $content,
-                "Locale file for {$locale} should declare UTF-8 encoding"
+                "Locale file for {$locale} should declare UTF-8 Content-Type"
             );
 
-            // Verify content is valid UTF-8
+            $this->assertStringContainsString(
+                '"Language: ' . $locale . '\n"',
+                $content,
+                "Locale file for {$locale} should declare Language: {$locale}"
+            );
+
             $this->assertTrue(
                 mb_check_encoding($content, 'UTF-8'),
                 "Locale file for {$locale} should contain valid UTF-8"
@@ -109,21 +136,16 @@ class LocaleValidationTest extends PHPUnitTestCase {
     }
 
     /**
-     * Test that all locales have the same message keys as the reference locale
+     * Test that all locales have the exact same message keys as English reference
      */
-    public function testLocaleCompletenessAgainstReference() {
-        $referenceFile = $this->localeDir . '/' . $this->referenceLocale . '/locale.xml';
-        $referenceXml = simplexml_load_file($referenceFile);
-        $referenceKeys = [];
-
-        foreach ($referenceXml->message as $message) {
-            $referenceKeys[] = (string) $message['key'];
-        }
+    public function testLocaleCompletenessAgainstReference(): void {
+        $referenceEntries = $this->parsePoFile($this->localeDir . '/' . $this->referenceLocale . '/locale.po');
+        $referenceKeys = array_keys($referenceEntries);
 
         $this->assertGreaterThan(
-            50,
+            150,
             count($referenceKeys),
-            "Reference locale should have more than 50 message keys"
+            'Reference locale should contain all v1.8.0 message keys'
         );
 
         foreach ($this->supportedLocales as $locale) {
@@ -131,22 +153,15 @@ class LocaleValidationTest extends PHPUnitTestCase {
                 continue;
             }
 
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-            $xml = simplexml_load_file($localeFile);
-            $localeKeys = [];
+            $localeEntries = $this->parsePoFile($this->localeDir . '/' . $locale . '/locale.po');
+            $localeKeys = array_keys($localeEntries);
 
-            foreach ($xml->message as $message) {
-                $localeKeys[] = (string) $message['key'];
-            }
-
-            // Check for missing keys
             $missingKeys = array_diff($referenceKeys, $localeKeys);
             $this->assertEmpty(
                 $missingKeys,
                 "Locale {$locale} is missing keys: " . implode(', ', array_slice($missingKeys, 0, 10))
             );
 
-            // Check for extra keys
             $extraKeys = array_diff($localeKeys, $referenceKeys);
             $this->assertEmpty(
                 $extraKeys,
@@ -156,24 +171,19 @@ class LocaleValidationTest extends PHPUnitTestCase {
     }
 
     /**
-     * Test that message keys follow naming convention
+     * Test that message keys follow plugin naming convention
      */
-    public function testMessageKeysFollowNamingConvention() {
+    public function testMessageKeysFollowNamingConvention(): void {
         foreach ($this->supportedLocales as $locale) {
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-            $xml = simplexml_load_file($localeFile);
+            $entries = $this->parsePoFile($this->localeDir . '/' . $locale . '/locale.po');
 
-            foreach ($xml->message as $message) {
-                $key = (string) $message['key'];
-
-                // All keys should start with plugin prefix
+            foreach ($entries as $key => $text) {
                 $this->assertStringStartsWith(
                     'plugins.generic.academicCertificate.',
                     $key,
                     "Message key '{$key}' in {$locale} should start with plugin prefix"
                 );
 
-                // Keys should use camelCase or dot notation
                 $this->assertMatchesRegularExpression(
                     '/^[a-z][a-zA-Z0-9.]*$/',
                     str_replace('plugins.generic.academicCertificate.', '', $key),
@@ -186,44 +196,33 @@ class LocaleValidationTest extends PHPUnitTestCase {
     /**
      * Test that template variables are preserved in translations
      */
-    public function testTemplateVariablesPreserved() {
-        $referenceFile = $this->localeDir . '/' . $this->referenceLocale . '/locale.xml';
-        $referenceXml = simplexml_load_file($referenceFile);
+    public function testTemplateVariablesPreserved(): void {
+        $referenceEntries = $this->parsePoFile($this->localeDir . '/' . $this->referenceLocale . '/locale.po');
 
-        // Build reference map of keys with template variables
         $keysWithVariables = [];
-        foreach ($referenceXml->message as $message) {
-            $key = (string) $message['key'];
-            $text = (string) $message;
-
+        foreach ($referenceEntries as $key => $text) {
             if (preg_match_all('/\{\$[a-zA-Z_]+\}/', $text, $matches)) {
                 $keysWithVariables[$key] = $matches[0];
             }
         }
 
-        // Check each locale preserves the variables
+        $this->assertNotEmpty($keysWithVariables);
+
         foreach ($this->supportedLocales as $locale) {
             if ($locale === $this->referenceLocale) {
                 continue;
             }
 
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-            $xml = simplexml_load_file($localeFile);
+            $entries = $this->parsePoFile($this->localeDir . '/' . $locale . '/locale.po');
 
-            foreach ($xml->message as $message) {
-                $key = (string) $message['key'];
-                $text = (string) $message;
-
-                if (isset($keysWithVariables[$key])) {
-                    $expectedVars = $keysWithVariables[$key];
-
-                    foreach ($expectedVars as $variable) {
-                        $this->assertStringContainsString(
-                            $variable,
-                            $text,
-                            "Locale {$locale} key '{$key}' should contain template variable {$variable}"
-                        );
-                    }
+            foreach ($keysWithVariables as $key => $expectedVars) {
+                $text = $entries[$key] ?? '';
+                foreach ($expectedVars as $variable) {
+                    $this->assertStringContainsString(
+                        $variable,
+                        $text,
+                        "Locale {$locale} key '{$key}' should contain template variable {$variable}"
+                    );
                 }
             }
         }
@@ -232,17 +231,13 @@ class LocaleValidationTest extends PHPUnitTestCase {
     /**
      * Test that messages are not empty
      */
-    public function testMessagesAreNotEmpty() {
+    public function testMessagesAreNotEmpty(): void {
         foreach ($this->supportedLocales as $locale) {
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-            $xml = simplexml_load_file($localeFile);
+            $entries = $this->parsePoFile($this->localeDir . '/' . $locale . '/locale.po');
 
-            foreach ($xml->message as $message) {
-                $key = (string) $message['key'];
-                $text = trim((string) $message);
-
+            foreach ($entries as $key => $text) {
                 $this->assertNotEmpty(
-                    $text,
+                    trim($text),
                     "Message '{$key}' in {$locale} should not be empty"
                 );
             }
@@ -252,23 +247,12 @@ class LocaleValidationTest extends PHPUnitTestCase {
     /**
      * Test Cyrillic encoding for Ukrainian and Russian
      */
-    public function testCyrillicEncodingForSlavicLocales() {
-        $cyrillicLocales = ['uk_UA', 'ru_RU'];
-
-        foreach ($cyrillicLocales as $locale) {
-            if (!in_array($locale, $this->supportedLocales)) {
-                $this->markTestSkipped("Locale {$locale} not yet implemented");
-                continue;
-            }
-
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-            $xml = simplexml_load_file($localeFile);
+    public function testCyrillicEncodingForSlavicLocales(): void {
+        foreach (['uk', 'ru'] as $locale) {
+            $entries = $this->parsePoFile($this->localeDir . '/' . $locale . '/locale.po');
 
             $cyrillicFound = false;
-            foreach ($xml->message as $message) {
-                $text = (string) $message;
-
-                // Check for Cyrillic characters
+            foreach ($entries as $text) {
                 if (preg_match('/[\p{Cyrillic}]/u', $text)) {
                     $cyrillicFound = true;
                     break;
@@ -283,79 +267,30 @@ class LocaleValidationTest extends PHPUnitTestCase {
     }
 
     /**
-     * Test specific critical messages exist
+     * Test critical v1.8.0 and Mailable message keys exist
      */
-    public function testCriticalMessagesExist() {
+    public function testCriticalMessagesExist(): void {
         $criticalKeys = [
             'plugins.generic.academicCertificate.displayName',
             'plugins.generic.academicCertificate.description',
             'plugins.generic.academicCertificate.downloadCertificate',
             'plugins.generic.academicCertificate.settings',
+            'plugins.generic.academicCertificate.settings.backgroundImages',
+            'plugins.generic.academicCertificate.settings.certificateNumberPrefix',
+            'plugins.generic.academicCertificate.email.name',
+            'plugins.generic.academicCertificate.email.description',
             'plugins.generic.academicCertificate.error.accessDenied',
         ];
 
         foreach ($this->supportedLocales as $locale) {
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-            $xml = simplexml_load_file($localeFile);
-
-            $actualKeys = [];
-            foreach ($xml->message as $message) {
-                $actualKeys[] = (string) $message['key'];
-            }
+            $entries = $this->parsePoFile($this->localeDir . '/' . $locale . '/locale.po');
+            $actualKeys = array_keys($entries);
 
             foreach ($criticalKeys as $criticalKey) {
                 $this->assertContains(
                     $criticalKey,
                     $actualKeys,
                     "Locale {$locale} should contain critical key '{$criticalKey}'"
-                );
-            }
-        }
-    }
-
-    /**
-     * Test locale names are correctly set
-     */
-    public function testLocaleNamesAreCorrect() {
-        $expectedNames = [
-            'en_US' => 'U.S. English',
-            'uk_UA' => 'Українська',
-            'ru_RU' => 'Русский',
-            'es_ES' => 'Español',
-            'pt_BR' => 'Português (Brasil)',
-            'fr_FR' => 'Français (France)',
-            'de_DE' => 'Deutsch (Deutschland)',
-            'it_IT' => 'Italiano (Italia)',
-            'tr_TR' => 'Türkçe (Türkiye)',
-            'pl_PL' => 'Polski (Polska)',
-            'id_ID' => 'Bahasa Indonesia (Indonesia)',
-            'nl_NL' => 'Nederlands (Nederland)',
-            'cs_CZ' => 'Čeština (Česká republika)',
-            'ca_ES' => 'Català (Catalunya)',
-            'nb_NO' => 'Norsk Bokmål (Norge)',
-            'sv_SE' => 'Svenska (Sverige)',
-            'hr_HR' => 'Hrvatski (Hrvatska)',
-            'fi_FI' => 'Suomi (Suomi)',
-            'ro_RO' => 'Română (România)',
-        ];
-
-        foreach ($this->supportedLocales as $locale) {
-            $localeFile = $this->localeDir . '/' . $locale . '/locale.xml';
-            $xml = simplexml_load_file($localeFile);
-
-            $actualName = (string) $xml['name'];
-            $this->assertEquals(
-                $locale,
-                $actualName,
-                "Locale file for {$locale} should have correct locale name attribute"
-            );
-
-            if (isset($expectedNames[$locale])) {
-                $fullName = (string) $xml['full_name'];
-                $this->assertEquals(
-                    $expectedNames[$locale],
-                    $fullName,
-                    "Locale file for {$locale} should have correct full_name attribute"
                 );
             }
         }

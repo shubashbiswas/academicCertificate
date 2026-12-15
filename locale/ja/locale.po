@@ -1,0 +1,660 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: academicCertificate 1.8.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-06-11 00:00+0000\n"
+"PO-Revision-Date: 2026-12-15 16:46+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "plugins.generic.academicCertificate.displayName"
+msgstr "Academic Certificate Manager for OJS"
+
+msgid "plugins.generic.academicCertificate.description"
+msgstr "Generate and manage PDF academic certificates for reviewers, authors, and editors — acceptance, publication, and editorial documents with public verification."
+
+msgid "plugins.generic.academicCertificate.certificateTitle"
+msgstr "査読証明書"
+
+msgid "plugins.generic.academicCertificate.certificateSubject"
+msgstr "ピアレビュー証明書"
+
+msgid "plugins.generic.academicCertificate.certificateAvailable"
+msgstr "証明書の準備ができました！"
+
+msgid "plugins.generic.academicCertificate.certificateAvailableDescription"
+msgstr "査読を完了していただきありがとうございます。認定証をダウンロードできます。"
+
+msgid "plugins.generic.academicCertificate.certificateWillBeGenerated"
+msgstr "ダウンロードボタンをクリックすると、証明書が自動的に生成されます。"
+
+msgid "plugins.generic.academicCertificate.downloadCertificate"
+msgstr "証明書をダウンロード"
+
+msgid "plugins.generic.academicCertificate.settings.description"
+msgstr "Configure certificate templates, document types, and eligibility rules."
+
+msgid "plugins.generic.academicCertificate.settings.landscapeA4Hint"
+msgstr "Certificates use A4 landscape (297 × 210 mm). Upload background images at 3508 × 2480 px (300 DPI) for best print quality."
+
+msgid "plugins.generic.academicCertificate.settings.designerTitle"
+msgstr "Certificate layout designer"
+
+msgid "plugins.generic.academicCertificate.settings.designerHint"
+msgstr "Drag the Header, Body, Footer, and Code blocks on the preview to position text on the background. Changes apply to PDF output after you save."
+
+msgid "plugins.generic.academicCertificate.settings.designerDimensions"
+msgstr "A4 landscape: {$width} × {$height} mm — recommended background {$widthPx} × {$heightPx} px (300 DPI)"
+
+msgid "plugins.generic.academicCertificate.settings.useDefaultBackground"
+msgstr "Use default background image"
+
+msgid "plugins.generic.academicCertificate.settings.certType.reviewer"
+msgstr "Reviewer certificate"
+
+msgid "plugins.generic.academicCertificate.settings.certType.acceptance"
+msgstr "Acceptance certificate"
+
+msgid "plugins.generic.academicCertificate.settings.certType.author"
+msgstr "Author certificate"
+
+msgid "plugins.generic.academicCertificate.settings.certType.editor"
+msgstr "Editorial certificate"
+
+msgid "plugins.generic.academicCertificate.settings.editorHeaderText"
+msgstr "Editorial certificate header"
+
+msgid "plugins.generic.academicCertificate.settings.editorHeaderTextDescription"
+msgstr "Title shown on editorial certificates. Leave blank to use the default."
+
+msgid "plugins.generic.academicCertificate.settings.editorBodyTemplate"
+msgstr "Editorial certificate body"
+
+msgid "plugins.generic.academicCertificate.settings.editorBodyTemplateDescription"
+msgstr "Main text for editorial service certificates. Use template variables below."
+
+msgid "plugins.generic.academicCertificate.settings.editorFooterText"
+msgstr "Editorial certificate footer"
+
+msgid "plugins.generic.academicCertificate.settings.editorFooterTextDescription"
+msgstr "Optional footer for editorial certificates."
+
+msgid "plugins.generic.academicCertificate.editor.defaultHeader"
+msgstr "Certificate of Editorial Service"
+
+msgid "plugins.generic.academicCertificate.settings.templateSettings"
+msgstr "証明書テンプレート設定"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImage"
+msgstr "背景画像"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImageDescription"
+msgstr "証明書の背景画像をアップロード（JPGまたはPNG、A4サイズ推奨：2100×2970ピクセル）"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImages"
+msgstr "Background Images"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImageDefault"
+msgstr "Default background (all certificate types)"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImageDefaultDescription"
+msgstr "Used for every certificate type unless a type-specific image is uploaded below."
+
+msgid "plugins.generic.academicCertificate.settings.currentImage"
+msgstr "現在の背景画像"
+
+msgid "plugins.generic.academicCertificate.settings.headerText"
+msgstr "ヘッダーテキスト"
+
+msgid "plugins.generic.academicCertificate.settings.headerTextDescription"
+msgstr "証明書の上部に表示されるメインタイトル"
+
+msgid "plugins.generic.academicCertificate.settings.headerTextRequired"
+msgstr "ヘッダーテキストは必須です"
+
+msgid "plugins.generic.academicCertificate.settings.bodyTemplate"
+msgstr "証明書本文テンプレート"
+
+msgid "plugins.generic.academicCertificate.settings.bodyTemplateDescription"
+msgstr "証明書の主要コンテンツ。テンプレート変数を使用して動的コンテンツを挿入できます。"
+
+msgid "plugins.generic.academicCertificate.settings.bodyTemplateRequired"
+msgstr "証明書本文テンプレートは必須です"
+
+msgid "plugins.generic.academicCertificate.settings.footerText"
+msgstr "フッターテキスト"
+
+msgid "plugins.generic.academicCertificate.settings.footerTextDescription"
+msgstr "証明書の下部に表示されるオプションのテキスト"
+
+msgid "plugins.generic.academicCertificate.settings.availableVariables"
+msgstr "利用可能なテンプレート変数"
+
+msgid "plugins.generic.academicCertificate.settings.availableVariablesDescription"
+msgstr "テンプレートでこれらの変数を使用して動的コンテンツを挿入："
+
+msgid "plugins.generic.academicCertificate.settings.defaultTemplate"
+msgstr "デフォルトテンプレート"
+
+msgid "plugins.generic.academicCertificate.settings.useDefaultTemplate"
+msgstr "デフォルトテンプレートを使用"
+
+msgid "plugins.generic.academicCertificate.settings.appearance"
+msgstr "外観設定"
+
+msgid "plugins.generic.academicCertificate.settings.fontFamily"
+msgstr "フォントファミリー"
+
+msgid "plugins.generic.academicCertificate.settings.font.helvetica"
+msgstr "Helvetica"
+
+msgid "plugins.generic.academicCertificate.settings.font.times"
+msgstr "Times New Roman"
+
+msgid "plugins.generic.academicCertificate.settings.font.courier"
+msgstr "Courier"
+
+msgid "plugins.generic.academicCertificate.settings.font.dejavusans"
+msgstr "DejaVu Sans"
+
+msgid "plugins.generic.academicCertificate.settings.fontSize"
+msgstr "フォントサイズ"
+
+msgid "plugins.generic.academicCertificate.settings.pageOrientation"
+msgstr "Page Orientation"
+
+msgid "plugins.generic.academicCertificate.settings.pageOrientationDescription"
+msgstr "Choose portrait (vertical) or landscape (horizontal) layout for the certificate"
+
+msgid "plugins.generic.academicCertificate.settings.orientation.portrait"
+msgstr "Portrait (Vertical)"
+
+msgid "plugins.generic.academicCertificate.settings.orientation.landscape"
+msgstr "Landscape (Horizontal)"
+
+msgid "plugins.generic.academicCertificate.settings.textColor"
+msgstr "テキスト色（RGB）"
+
+msgid "plugins.generic.academicCertificate.settings.textColorDescription"
+msgstr "RGB値でテキスト色を指定（各成分0〜255）"
+
+msgid "plugins.generic.academicCertificate.settings.eligibility"
+msgstr "資格基準"
+
+msgid "plugins.generic.academicCertificate.settings.minimumReviews"
+msgstr "最低完了査読数"
+
+msgid "plugins.generic.academicCertificate.settings.minimumReviewsDescription"
+msgstr "査読者が証明書を受け取るために必要な最低完了査読数"
+
+msgid "plugins.generic.academicCertificate.settings.minimumReviewsInvalid"
+msgstr "最低査読数は1以上の数値でなければなりません"
+
+msgid "plugins.generic.academicCertificate.settings.verification"
+msgstr "検証オプション"
+
+msgid "plugins.generic.academicCertificate.settings.includeQRCode"
+msgstr "証明書検証用のQRコードを含める"
+
+msgid "plugins.generic.academicCertificate.settings.previewCertificate"
+msgstr "証明書のプレビュー"
+
+msgid "plugins.generic.academicCertificate.settings.invalidImageType"
+msgstr "画像タイプが無効です。JPGまたはPNGファイルをアップロードしてください。"
+
+msgid "plugins.generic.academicCertificate.settings.uploadFailed"
+msgstr "ファイルのアップロードに失敗しました。再試行してください。"
+
+msgid "plugins.generic.academicCertificate.settings.fontUnicodeWarning"
+msgstr "注意：Helvetica、Times New Roman、Courierはラテン文字のみをサポートしています。ジャーナルがキリル文字、アラビア文字、中国語、またはその他の非ラテン文字を使用している場合、プラグインはそれらのテキスト要素に自動的にDejaVu Sansを使用します。"
+
+msgid "plugins.generic.academicCertificate.error.reviewNotCompleted"
+msgstr "この査読はまだ完了していません。証明書は完了した査読のみ利用可能です。"
+
+msgid "plugins.generic.academicCertificate.error.noCertificateCode"
+msgstr "証明書コードが提供されていません"
+
+msgid "plugins.generic.academicCertificate.error.invalidCertificate"
+msgstr "証明書コードが無効です。この証明書を検証できませんでした。"
+
+msgid "plugins.generic.academicCertificate.error.noReviewersSelected"
+msgstr "一括証明書生成用の査読者が選択されていません"
+
+msgid "plugins.generic.academicCertificate.error.accessDenied"
+msgstr "アクセスが拒否されました。この証明書をダウンロードする権限がありません。"
+
+msgid "plugins.generic.academicCertificate.error.certificateRevoked"
+msgstr "This certificate has been revoked and is no longer valid."
+
+msgid "plugins.generic.academicCertificate.error.certificateTypeNotAvailable"
+msgstr "PDF download for this certificate type is not yet available."
+
+msgid "plugins.generic.academicCertificate.error.acceptanceDisabled"
+msgstr "Article acceptance certificates are disabled for this journal."
+
+msgid "plugins.generic.academicCertificate.error.submissionNotAccepted"
+msgstr "This submission has not been accepted for publication."
+
+msgid "plugins.generic.academicCertificate.error.submissionNotPublished"
+msgstr "This article has not been published yet."
+
+msgid "plugins.generic.academicCertificate.error.authorDisabled"
+msgstr "Author publication certificates are disabled for this journal."
+
+msgid "plugins.generic.academicCertificate.error.invalidSubmissionId"
+msgstr "Please enter a valid submission ID."
+
+msgid "plugins.generic.academicCertificate.error.noAuthorForSubmission"
+msgstr "No author account could be matched for this submission."
+
+msgid "plugins.generic.academicCertificate.verify.title"
+msgstr "証明書の検証"
+
+msgid "plugins.generic.academicCertificate.verify.description"
+msgstr "証明書コードを入力して真正性を確認"
+
+msgid "plugins.generic.academicCertificate.verify.code"
+msgstr "証明書コード"
+
+msgid "plugins.generic.academicCertificate.verify.button"
+msgstr "証明書を検証"
+
+msgid "plugins.generic.academicCertificate.verify.valid"
+msgstr "証明書は有効です"
+
+msgid "plugins.generic.academicCertificate.verify.invalid"
+msgstr "証明書は無効です"
+
+msgid "plugins.generic.academicCertificate.verify.invalidDescription"
+msgstr "入力された証明書コードは無効であるか、システムに存在しません。"
+
+msgid "plugins.generic.academicCertificate.verify.certificateCode"
+msgstr "証明書コード"
+
+msgid "plugins.generic.academicCertificate.verify.reviewerName"
+msgstr "査読者名"
+
+msgid "plugins.generic.academicCertificate.verify.journalName"
+msgstr "ジャーナル名"
+
+msgid "plugins.generic.academicCertificate.verify.dateIssued"
+msgstr "発行日"
+
+msgid "plugins.generic.academicCertificate.batch.title"
+msgstr "一括証明書生成"
+
+msgid "plugins.generic.academicCertificate.batch.description"
+msgstr "複数の査読者の証明書を一度に生成します。査読を完了したが証明書をまだ持っていない査読者を下のリストから選択してください。"
+
+msgid "plugins.generic.academicCertificate.batch.selectReviewers"
+msgstr "査読者を選択"
+
+msgid "plugins.generic.academicCertificate.batch.completedReviews"
+msgstr "完了した査読"
+
+msgid "plugins.generic.academicCertificate.batch.noEligibleReviewers"
+msgstr "対象となる査読者が見つかりません。すべての査読者が完了した査読の証明書を持っています。"
+
+msgid "plugins.generic.academicCertificate.batch.selectMultipleHint"
+msgstr "Ctrl（Windows/Linux）またはCmd（Mac）を押しながらクリックで複数選択"
+
+msgid "plugins.generic.academicCertificate.batch.generate"
+msgstr "証明書を生成"
+
+msgid "plugins.generic.academicCertificate.batch.generating"
+msgstr "証明書を生成中..."
+
+msgid "plugins.generic.academicCertificate.batch.noSelection"
+msgstr "少なくとも1人の査読者を選択してください"
+
+msgid "plugins.generic.academicCertificate.batch.certificatesGenerated"
+msgstr "証明書が正常に生成されました"
+
+msgid "plugins.generic.academicCertificate.batch.error"
+msgstr "証明書の生成中にエラーが発生しました。再試行してください。"
+
+msgid "plugins.generic.academicCertificate.batch.generated"
+msgstr "{$count}件の証明書が正常に生成されました"
+
+msgid "plugins.generic.academicCertificate.statistics.title"
+msgstr "証明書統計"
+
+msgid "plugins.generic.academicCertificate.statistics.description"
+msgstr "ジャーナルの証明書生成と使用状況の概要"
+
+msgid "plugins.generic.academicCertificate.statistics.totalCertificates"
+msgstr "発行済み証明書総数"
+
+msgid "plugins.generic.academicCertificate.statistics.totalDownloads"
+msgstr "総ダウンロード数"
+
+msgid "plugins.generic.academicCertificate.statistics.uniqueReviewers"
+msgstr "証明書を持つ査読者数"
+
+msgid "plugins.generic.academicCertificate.stats.totalIssued"
+msgstr "発行済み証明書総数"
+
+msgid "plugins.generic.academicCertificate.stats.totalDownloads"
+msgstr "総ダウンロード数"
+
+msgid "plugins.generic.academicCertificate.stats.averageDownloads"
+msgstr "証明書あたりの平均ダウンロード数"
+
+msgid "plugins.generic.academicCertificate.settings"
+msgstr "証明書設定"
+
+msgid "plugins.generic.academicCertificate.settings.reviewerBackgroundImage"
+msgstr "Reviewer certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceBackgroundImage"
+msgstr "Article acceptance certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.authorBackgroundImage"
+msgstr "Author certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.editorBackgroundImage"
+msgstr "Editorial contribution certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.typeBackgroundImageDescription"
+msgstr "Optional override for this certificate type only. Leave empty to use the default background above."
+
+msgid "plugins.generic.academicCertificate.settings.certificateNumberPrefix"
+msgstr "Certificate Number Prefix"
+
+msgid "plugins.generic.academicCertificate.settings.certificateNumberPrefixDescription"
+msgstr "Prefix used in certificate numbers (e.g. ACM-REV-2026-000001). Letters and numbers only."
+
+msgid "plugins.generic.academicCertificate.myCertificates.title"
+msgstr "マイ証明書"
+
+msgid "plugins.generic.academicCertificate.myCertificates.description"
+msgstr "以下は、この雑誌のすべての査読証明書の一覧です。"
+
+msgid "plugins.generic.academicCertificate.myCertificates.dateIssued"
+msgstr "発行日"
+
+msgid "plugins.generic.academicCertificate.myCertificates.submissionTitle"
+msgstr "投稿タイトル"
+
+msgid "plugins.generic.academicCertificate.myCertificates.certificateCode"
+msgstr "証明書コード"
+
+msgid "plugins.generic.academicCertificate.myCertificates.certificateNumber"
+msgstr "Certificate Number"
+
+msgid "plugins.generic.academicCertificate.myCertificates.certificateType"
+msgstr "Certificate Type"
+
+msgid "plugins.generic.academicCertificate.myCertificates.journalName"
+msgstr "Journal"
+
+msgid "plugins.generic.academicCertificate.myCertificates.status"
+msgstr "Status"
+
+msgid "plugins.generic.academicCertificate.myCertificates.actions"
+msgstr "アクション"
+
+msgid "plugins.generic.academicCertificate.myCertificates.noCertificates"
+msgstr "まだ証明書がありません。証明書は査読完了後に生成されます。"
+
+msgid "plugins.generic.academicCertificate.myCertificates.viewAll"
+msgstr "すべての証明書を表示"
+
+msgid "plugins.generic.academicCertificate.myCertificates.filterType"
+msgstr "Filter by type"
+
+msgid "plugins.generic.academicCertificate.myCertificates.filterAll"
+msgstr "All types"
+
+msgid "plugins.generic.academicCertificate.myCertificates.verifyLink"
+msgstr "Verify"
+
+msgid "plugins.generic.academicCertificate.myCertificates.titleHidden"
+msgstr "Hidden for blind review"
+
+msgid "plugins.generic.academicCertificate.myCertificates.pendingIssuance"
+msgstr "Certificate will be available after issuance"
+
+msgid "plugins.generic.academicCertificate.navigation.myCertificates"
+msgstr "My Certificates"
+
+msgid "plugins.generic.academicCertificate.navigation.myCertificates.description"
+msgstr "Link to the My Certificates page for logged-in users (reviewer, author, and editorial certificates)."
+
+msgid "plugins.generic.academicCertificate.certificateType.reviewer"
+msgstr "Reviewer Certificate"
+
+msgid "plugins.generic.academicCertificate.certificateType.acceptance"
+msgstr "Article Acceptance Certificate"
+
+msgid "plugins.generic.academicCertificate.certificateType.author"
+msgstr "Author Certificate"
+
+msgid "plugins.generic.academicCertificate.certificateType.editor"
+msgstr "Editorial Contribution Certificate"
+
+msgid "plugins.generic.academicCertificate.status.valid"
+msgstr "Valid"
+
+msgid "plugins.generic.academicCertificate.status.revoked"
+msgstr "Revoked"
+
+msgid "plugins.generic.academicCertificate.status.pending"
+msgstr "Pending"
+
+msgid "plugins.generic.academicCertificate.settings.certificateTypes"
+msgstr "Certificate Types"
+
+msgid "plugins.generic.academicCertificate.settings.enableReviewerCertificates"
+msgstr "Enable reviewer certificates"
+
+msgid "plugins.generic.academicCertificate.settings.enableAcceptanceCertificates"
+msgstr "Enable article acceptance certificates"
+
+msgid "plugins.generic.academicCertificate.settings.enableAuthorCertificates"
+msgstr "Enable author publication certificates"
+
+msgid "plugins.generic.academicCertificate.settings.enableEditorCertificates"
+msgstr "Enable editorial contribution certificates"
+
+msgid "plugins.generic.academicCertificate.settings.hideReviewerSubmissionTitle"
+msgstr "Hide submission title on reviewer certificates (blind review privacy)"
+
+msgid "plugins.generic.academicCertificate.acceptance.defaultHeader"
+msgstr "Article Acceptance Certificate"
+
+msgid "plugins.generic.academicCertificate.author.defaultHeader"
+msgstr "Author Certificate"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceTemplateSettings"
+msgstr "Article Acceptance Certificate Template"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceHeaderText"
+msgstr "Acceptance header text"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceHeaderTextDescription"
+msgstr "Header displayed on article acceptance certificates. Leave empty to use the default."
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceBodyTemplate"
+msgstr "Acceptance body template"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceBodyTemplateDescription"
+msgstr "Main text for acceptance certificates. Use the variables listed below."
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceFooterText"
+msgstr "Acceptance footer text"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceFooterTextDescription"
+msgstr "Optional footer for acceptance certificates."
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceAvailableVariables"
+msgstr "Acceptance template variables"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceAvailableVariablesDescription"
+msgstr "These variables can be used in the acceptance certificate template:"
+
+msgid "plugins.generic.academicCertificate.settings.authorTemplateSettings"
+msgstr "Author Certificate Template"
+
+msgid "plugins.generic.academicCertificate.settings.authorHeaderText"
+msgstr "Author certificate header text"
+
+msgid "plugins.generic.academicCertificate.settings.authorHeaderTextDescription"
+msgstr "Header displayed on author publication certificates. Leave empty to use the default."
+
+msgid "plugins.generic.academicCertificate.settings.authorBodyTemplate"
+msgstr "Author certificate body template"
+
+msgid "plugins.generic.academicCertificate.settings.authorBodyTemplateDescription"
+msgstr "Main text for author certificates issued after publication. Use the variables listed below."
+
+msgid "plugins.generic.academicCertificate.settings.authorFooterText"
+msgstr "Author certificate footer text"
+
+msgid "plugins.generic.academicCertificate.settings.authorFooterTextDescription"
+msgstr "Optional footer for author publication certificates."
+
+msgid "plugins.generic.academicCertificate.settings.authorAvailableVariables"
+msgstr "Author certificate template variables"
+
+msgid "plugins.generic.academicCertificate.settings.authorAvailableVariablesDescription"
+msgstr "These variables can be used in the author certificate template:"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.title"
+msgstr "Manual Acceptance Certificate Issuance"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.description"
+msgstr "Create an acceptance certificate record for a submission when automatic detection did not issue one. Authors can then download the PDF from My Certificates."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.submissionId"
+msgstr "Submission ID"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.issue"
+msgstr "Issue certificate"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.issuing"
+msgstr "Issuing..."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.success"
+msgstr "Acceptance certificate issued successfully."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.alreadyExists"
+msgstr "An acceptance certificate already exists for this submission."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.error"
+msgstr "Failed to issue acceptance certificate."
+
+msgid "plugins.generic.academicCertificate.error.noContext"
+msgstr "ジャーナルコンテキストが利用できません。有効なジャーナルからアクセスしていることを確認してください。"
+
+msgid "plugins.generic.academicCertificate.error.daoNotAvailable"
+msgstr "データベースアクセスが現在利用できません。システム管理者にお問い合わせください。"
+
+msgid "plugins.generic.academicCertificate.email.name"
+msgstr "Reviewer Certificate Notification"
+
+msgid "plugins.generic.academicCertificate.email.description"
+msgstr "Email template sent to reviewers notifying them that their certificate is ready for download."
+
+msgid "plugins.generic.academicCertificate.settings.presetsTitle"
+msgstr "Premade Certificate Templates"
+
+msgid "plugins.generic.academicCertificate.settings.presetsDescription"
+msgstr "Choose a ready-made vector design to apply frames, orientation, typography, and layout in one click — no background image upload required."
+
+msgid "plugins.generic.academicCertificate.settings.applyPresetTexts"
+msgstr "Also fill recommended header, body, and footer wording"
+
+msgid "plugins.generic.academicCertificate.settings.applyPreset"
+msgstr "Apply Template"
+
+msgid "plugins.generic.academicCertificate.settings.presetApplied"
+msgstr "Applied"
+
+msgid "plugins.generic.academicCertificate.preset.classic.name"
+msgstr "Classic"
+
+msgid "plugins.generic.academicCertificate.preset.classic.description"
+msgstr "Navy and gold double-line academic frame with corner brackets."
+
+msgid "plugins.generic.academicCertificate.preset.modern.name"
+msgstr "Modern"
+
+msgid "plugins.generic.academicCertificate.preset.modern.description"
+msgstr "Ice-teal canvas with a solid vertical accent strip and clean lines."
+
+msgid "plugins.generic.academicCertificate.preset.academic.name"
+msgstr "Academic"
+
+msgid "plugins.generic.academicCertificate.preset.academic.description"
+msgstr "Tall crimson and gold university diploma layout."
+
+msgid "plugins.generic.academicCertificate.preset.minimal.name"
+msgstr "Minimal"
+
+msgid "plugins.generic.academicCertificate.preset.minimal.description"
+msgstr "Crisp white monochrome design with subtle hairline borders."
+
+msgid "plugins.generic.academicCertificate.preset.corporate.name"
+msgstr "Corporate"
+
+msgid "plugins.generic.academicCertificate.preset.corporate.description"
+msgstr "Deep blue vertical strip with shaded header and footer bands."
+
+msgid "plugins.generic.academicCertificate.preset.custom.name"
+msgstr "Custom"
+
+msgid "plugins.generic.academicCertificate.preset.custom.description"
+msgstr "Use your own uploaded background image or a plain blank canvas."
+
+msgid "plugins.generic.academicCertificate.settings.tabTemplates"
+msgstr "Templates"
+
+msgid "plugins.generic.academicCertificate.settings.tabDesigner"
+msgstr "Layout Designer"
+
+msgid "plugins.generic.academicCertificate.settings.tabAppearance"
+msgstr "Appearance & Rules"
+
+msgid "plugins.generic.academicCertificate.settings.tabTools"
+msgstr "Tools & Stats"
+
+msgid "plugins.generic.academicCertificate.settings.activeTemplate"
+msgstr "Active"
+
+msgid "plugins.generic.academicCertificate.settings.inspectorTitle"
+msgstr "Template Content & Background"
+
+msgid "plugins.generic.academicCertificate.settings.insertVariableHint"
+msgstr "Click any variable chip to insert it into the body template."
+
+msgid "plugins.generic.academicCertificate.settings.uploadBackgroundHint"
+msgstr "PNG or JPG up to 5 MB (recommended 3508 × 2480 px at 300 DPI)"
+
+msgid "plugins.generic.academicCertificate.settings.presetAppliedToast"
+msgstr "Template applied. Click Save at the bottom to keep changes."
+
+msgid "plugins.generic.academicCertificate.settings.variableInsertedToast"
+msgstr "Inserted into body template"
+
+msgid "plugins.generic.academicCertificate.studio.title"
+msgstr "Certificate Studio"
+
+msgid "plugins.generic.academicCertificate.studio.navLabel"
+msgstr "Certificates"
+
+msgid "plugins.generic.academicCertificate.studio.openStudio"
+msgstr "Open Certificate Studio"
+
+msgid "plugins.generic.academicCertificate.studio.savedSuccess"
+msgstr "Certificate settings saved successfully."
+
+msgid "plugins.generic.academicCertificate.studio.validationError"
+msgstr "Please review the highlighted fields before saving."
+
+msgid "plugins.generic.academicCertificate.studio.backToPlugins"
+msgstr "Plugins"

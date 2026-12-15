@@ -21,11 +21,9 @@
 	<class>AcademicCertificatePlugin</class>
 	<sitewide>0</sitewide>
 
-	<!-- OJS version compatibility -->
+	<!-- OJS 3.5 LTS compatibility -->
 	<compatibility>
 		<application>ojs2</application>
-		<version>3.3.0.0</version>
-		<version>3.4.0.0</version>
 		<version>3.5.0.0</version>
 	</compatibility>
 </version>

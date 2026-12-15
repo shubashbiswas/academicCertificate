@@ -986,6 +986,7 @@ class CertificateHandler extends Handler {
         }
 
         $settingNames = array(
+            'templatePreset',
             'backgroundImage',
             'reviewerBackgroundImage',
             'acceptanceBackgroundImage',
@@ -1000,6 +1001,13 @@ class CertificateHandler extends Handler {
             'authorHeaderText',
             'authorBodyTemplate',
             'authorFooterText',
+            'editorHeaderText',
+            'editorBodyTemplate',
+            'editorFooterText',
+            'layoutReviewer',
+            'layoutAcceptance',
+            'layoutAuthor',
+            'layoutEditor',
             'fontFamily',
             'fontSize',
             'textColorR',

@@ -1,441 +1,218 @@
-# OJS Akademik Belge Yöneticisi  
 # Academic Certificate Manager for OJS
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
-[![OJS](https://img.shields.io/badge/OJS-3.3%20%7C%203.4%20%7C%203.5-green.svg)](https://pkp.sfu.ca/ojs/)
+[![OJS](https://img.shields.io/badge/OJS-3.5%20LTS-green.svg)](https://pkp.sfu.ca/ojs/)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4.svg)](https://www.php.net/)
 [![Version](https://img.shields.io/badge/version-1.8.0.0-orange.svg)](CHANGELOG.md)
 
-**Sürüm:** 1.8.0.0 · **Klasör:** `academicCertificate` · **Depo:** [github.com/cyasar/academicCertificate](https://github.com/cyasar/academicCertificate)
+**Version:** 1.8.0.0 · **Plugin Directory:** `academicCertificate` · **Target Platform:** Open Journal Systems 3.5 LTS
 
 ---
 
-## İçindekiler
+## Table of Contents
 
-1. [Genel bakış](#genel-bakış)
-2. [Kimlik bilgileri](#kimlik-bilgileri)
-3. [Özellikler](#özellikler)
-4. [Sistem gereksinimleri](#sistem-gereksinimleri)
-5. [Kurulum](#kurulum)
-6. [İlk yapılandırma](#ilk-yapılandırma)
-7. [Belge türleri ve şablonlar](#belge-türleri-ve-şablonlar)
-8. [Belgelerim menüsü](#belgelerim-menusu)
-9. [Kullanım kılavuzu](#kullanım-kılavuzu)
-10. [Doğrulama ve API](#doğrulama-ve-api)
-11. [Geliştirme ve test](#geliştirme-ve-test)
-12. [Sorun giderme](#sorun-giderme)
-13. [Lisans ve atıf](#lisans-ve-atıf)
-
----
-
-## Genel bakış
-
-**OJS Akademik Belge Yöneticisi** (*Academic Certificate Manager for OJS*), [Open Journal Systems](https://pkp.sfu.ca/ojs/) (OJS) için geliştirilmiş bir **generic eklentidir**. Derginizde hakemlik, makale kabul, yazar yayın ve editörlük süreçlerine ilişkin **kişiselleştirilmiş PDF belgeler** üretir, kullanıcıların **Belgelerim** sayfasından indirmesini sağlar ve her belgeye **herkese açık doğrulama kodu** atar.
-
-Eklenti, Serhiy O. Semerikov’un açık kaynak [Reviewer Certificate](https://github.com/ssemerikov/academicCertificate) projesinden türetilmiş; [Holistence Publication](https://holistence.com/) tarafından çok türlü akademik belge yöneticisi olarak genişletilmiştir.
-
-### Kısa özet (English)
-
-Open Journal Systems plugin that generates PDF certificates for **reviewers**, **authors** (acceptance & publication), and **editors**. Includes a visual A4 landscape template designer, **My Certificates / Belgelerim** page, batch issuance, QR verification, and 32-language UI.
+1. [Overview](#overview)
+2. [Plugin Identity](#plugin-identity)
+3. [Features](#features)
+4. [Requirements](#requirements)
+5. [Installation](#installation)
+6. [Configuration](#configuration)
+7. [Certificate Types & Templates](#certificate-types--templates)
+8. [My Certificates Navigation Menu](#my-certificates-navigation-menu)
+9. [Verification & Endpoints](#verification--endpoints)
+10. [Development & Testing](#development--testing)
+11. [Troubleshooting](#troubleshooting)
+12. [License & Credits](#license--credits)
 
 ---
 
-## Kimlik bilgileri
+## Overview
 
-| Alan | Değer |
-|------|--------|
-| **Görünen ad (TR)** | OJS Akademik Belge Yöneticisi |
-| **Görünen ad (EN)** | Academic Certificate Manager for OJS |
-| **Yayıncı** | [Holistence Publication](https://holistence.com/) |
-| **Geliştiriciler** | Cumali Yaşar, Mehmet Sahin |
-| **İletişim** | contact@holistence.com |
-| **GitHub** | https://github.com/cyasar/academicCertificate |
-| **OJS product** | `academicCertificate` |
-| **PHP sınıfı** | `AcademicCertificatePlugin` |
-| **Namespace** | `APP\plugins\generic\academicCertificate` |
-| **Eklenti anahtarı (DB)** | `academiccertificateplugin` |
-| **Lisans** | GNU GPL v3.0 |
+**Academic Certificate Manager for OJS** is a generic plugin for [Open Journal Systems 3.5 LTS](https://pkp.sfu.ca/ojs/) that generates and manages personalized PDF certificates for **peer reviewers**, **authors** (article acceptance and publication), and **editors**. Each certificate includes a unique verification code, optional QR code verification, structured certificate numbering, and a role-aware **My Certificates** page.
+
+Originally derived from Serhiy O. Semerikov's open-source [Reviewer Certificate](https://github.com/ssemerikov/reviewerCertificate) project and extended by [Holistence Publication](https://holistence.com/) into a multi-type academic certificate manager, this repository is structured and tested specifically for **OJS 3.5 LTS**.
 
 ---
 
-## Özellikler
+## Plugin Identity
 
-### Belge türleri
-
-| Tür | Kimler için | Ne zaman |
-|-----|-------------|----------|
-| **Hakemlik belgesi** | Hakemler | Tamamlanmış hakemlik sonrası |
-| **Makale kabul belgesi** | Yazarlar | Editöryal kabul kararı sonrası |
-| **Yazar sertifikası** | Yazarlar | Makale yayımlandıktan sonra |
-| **Editörlük belgesi** | Editörler | Editöryal katkı kayıtları için |
-
-Her tür için ayrı **başlık / gövde / alt bilgi** şablonu, isteğe bağlı **arka plan görseli** ve **sürükle-bırak düzen** tanımlanabilir.
-
-### Görsel şablon tasarımcısı (v1.8+)
-
-- **Yatay A4** ön izleme (297 × 210 mm)
-- Önerilen arka plan: **3508 × 2480 px** (300 DPI)
-- Başlık, gövde, alt bilgi ve doğrulama kodu alanlarını **sürükleyerek** konumlandırma
-- Yazı tipi, boyut ve renk ön izlemesi
-- Yalnızca **dergi yöneticileri** ayarlar ekranına erişir
-
-### Belgelerim / My Certificates
-
-- Rol bazlı belge listesi (hakem, yazar, editör)
-- Tür filtresi ve PDF indirme
-- Navigasyon menüsüne eklenebilir özel menü öğesi (**Belgelerim**)
-
-### Şablon ve PDF
-
-- Arka plan görseli (JPG/PNG, tür başına veya varsayılan)
-- Dinamik değişkenler: `{{$reviewerName}}`, `{{$articleTitle}}`, `{{$journalName}}`, `{{$certificateCode}}` vb.
-- **Unicode** desteği: Kiril, Arapça, CJK metinlerde otomatik DejaVu Sans
-- İsteğe bağlı **QR kod** ile doğrulama
-- Belge numaralandırma: `ACM-REV-2026-000001` formatı
-
-### Yönetim araçları
-
-- Toplu hakem belgesi üretimi
-- Manuel kabul belgesi düzenleme (gönderi ID ile)
-- İstatistikler: toplam belge, indirme, benzersiz hakem sayısı
-- Herkese açık doğrulama sayfası
-
-### Çok dillilik
-
-- **32 dil** (TR, EN, UK, RU, AR, ZH, JA, KO ve diğerleri)
-- OJS arayüz diline göre otomatik çeviri
-- `.xml` ve `.po` locale dosyaları (OJS 3.3–3.5 uyumu)
-
-### Güvenlik
-
-- Kullanıcı yalnızca kendi belgelerini indirebilir
-- Çok dergili kurulumlarda `context_id` izolasyonu
-- CSRF koruması, dosya yükleme doğrulaması
-- Arka plan dosyaları yalnızca `files/journals/` altında servis edilir
+| Field | Value |
+|---|---|
+| **Display Name** | Academic Certificate Manager for OJS |
+| **Publisher** | [Holistence Publication](https://holistence.com/) |
+| **Developers** | Cumali Yaşar, Mehmet Sahin |
+| **Contact** | contact@holistence.com |
+| **Product Key** | `academicCertificate` |
+| **PHP Class** | `APP\plugins\generic\academicCertificate\AcademicCertificatePlugin` |
+| **Database Key** | `academiccertificateplugin` |
+| **License** | GNU GPL v3.0 |
 
 ---
 
-## Sistem gereksinimleri
+## Features
 
-| Bileşen | Gereksinim |
-|---------|------------|
-| **OJS** | 3.3.x, 3.4.x veya 3.5.x |
-| **PHP** | ≥ 7.3 (OJS 3.5 için ≥ 8.0 önerilir) |
-| **Uzantılar** | `mbstring`, `zip`, `gd` veya `imagick` |
-| **TCPDF** | Eklenti paketinde **dahil** (`vendor/tecnickcom/tcpdf/`) |
-| **Bellek** | En az 128 MB (`memory_limit`; büyük arka planlar için 256 MB) |
-| **Veritabanı** | MySQL/MariaDB, UTF-8 (`utf8mb4` önerilir) |
+### Certificate Types
 
-### OJS sürüm uyumluluğu
+| Type | Key | Recipient | Trigger / Issuance |
+|---|---|---|---|
+| **Reviewer Certificate** | `reviewer` | Peer Reviewers | Completed review assignment (or batch issuance) |
+| **Article Acceptance Certificate** | `acceptance` | Authors | Editorial acceptance decision (or manual issuance by submission ID) |
+| **Author Publication Certificate** | `author` | Authors | Published article |
+| **Editorial Contribution Certificate** | `editor` | Editors | Editorial service records |
 
-| OJS | PHP | Durum |
-|-----|-----|--------|
-| 3.3.x | 7.3 – 8.2 | Tam destek (`compat_autoloader.php` gerekir) |
-| 3.4.x | 7.4 – 8.2 | Tam destek |
-| 3.5.x | 8.0 – 8.2 | Tam destek |
+Each certificate type supports its own **header, body, and footer templates**, optional **per-type background image**, and **drag-and-drop layout positioning**.
 
----
+### Visual Layout Designer
 
-## Kurulum
+- **A4 Landscape** preview (`297 × 210 mm`), recommended background `3508 × 2480 px` (300 DPI)
+- Drag-and-drop positioning for **Header**, **Body**, **Footer**, and **Verification Code** blocks
+- Font family (`Helvetica`, `Times New Roman`, `Courier`, `DejaVu Sans`), font size, and RGB color configuration
+- Automatic **DejaVu Sans** fallback for non-Latin scripts (Cyrillic, Arabic, CJK, etc.)
+- Settings access restricted to Journal Managers (`ROLE_ID_MANAGER`)
 
-Kurulumdan önce **veritabanı ve `files/` yedeği** alın.
+### My Certificates (`/certificate/myCertificates`)
 
-### Yöntem 1 — OJS yönetici panelinden paket yükleme (önerilen)
+- Role-aware certificate listing for reviewers, authors, and editors
+- Filter by certificate type (`reviewer`, `acceptance`, `author`, `editor`)
+- Configurable Navigation Menu item type (`NMI_TYPE_ACM_MY_CERTIFICATES`)
+- Optional blind-review privacy toggle to hide submission titles on reviewer certificates
 
-Bu yöntem sunucuda `composer` veya `git` bilgisi gerektirmez.
+### Administration & Security
 
-1. [GitHub Releases](https://github.com/cyasar/academicCertificate/releases) sayfasından OJS sürümünüze uygun paketi indirin:
-
-   | OJS sürümünüz | İndirilecek dosya |
-   |---------------|-------------------|
-   | 3.3.x | `academicCertificate-1.8.0-3_3.tar.gz` |
-   | 3.4.x | `academicCertificate-1.8.0-3_4.tar.gz` |
-   | 3.5.x | `academicCertificate-1.8.0-3_5.tar.gz` |
-
-   > Release henüz yoksa aşağıdaki [Yöntem 3](#yöntem-3--gitten-manuel-kurulum-geliştirici) ile kurabilir veya `release.sh` ile paket üretebilirsiniz.
-
-2. OJS’e **dergi yöneticisi** veya **site yöneticisi** olarak giriş yapın.
-
-3. **Ayarlar → Web Sitesi Ayarları → Eklentiler** sayfasına gidin.
-
-4. **Yeni Eklenti Yükle** (*Upload a New Plugin*) düğmesine tıklayın.
-
-5. İndirdiğiniz `.tar.gz` dosyasını seçin ve yükleyin.
-
-6. Yükleme tamamlandığında listede **OJS Akademik Belge Yöneticisi** görünür.
-
-7. **Etkinleştir** (*Enable*) düğmesine tıklayın. Veritabanı tabloları otomatik oluşturulur.
-
-8. **Ayarlar** (*Settings*) ile şablonları yapılandırın.
-
-9. Tarayıcı önbelleğini temizleyin (**Ctrl+F5**).
+- **Batch certificate generation** for eligible reviewers
+- **Manual acceptance certificate issuance** by submission ID
+- **Usage statistics**: total issued certificates, total downloads, unique reviewers
+- **Structured numbering**: `{PREFIX}-{TYPE}-{YEAR}-{SEQ}` (e.g. `ACM-REV-2026-000001`)
+- **Public verification**: `/certificate/verify/{code}` and optional embedded QR code
+- **Security**: `context_id` multi-journal isolation on SQL queries, CSRF validation, user-level download authorization, escaped Smarty output (`|escape`), and HTML tag stripping (`strip_tags()`) for PDF titles
+- **Localization**: 31 OJS 3.5 LTS languages using Gettext `.po` files (`locale/<code>/locale.po`)
 
 ---
 
-### Yöntem 2 — Dosyaları doğrudan kopyalama (FTP / XAMPP / VPS)
+## Requirements
 
-Sunucuya FTP, SFTP veya dosya yöneticisi ile erişiminiz varsa:
-
-1. Bu depoyu bilgisayarınıza indirin veya klonlayın:
-
-   ```bash
-   git clone https://github.com/cyasar/academicCertificate.git
-   ```
-
-2. OJS kurulumunuzun generic eklentiler klasörüne kopyalayın:
-
-   ```text
-   /path/to/ojs/plugins/generic/academicCertificate/
-   ```
-
-   **Windows (XAMPP) örneği:**
-
-   ```text
-   C:\xampp\htdocs\ojs\plugins\generic\academicCertificate\
-   ```
-
-3. TCPDF bağımlılığını yükleyin (paket dışı kurulumda zorunlu):
-
-   ```bash
-   cd /path/to/ojs/plugins/generic/academicCertificate
-   composer install --no-dev
-   ```
-
-   Windows PowerShell (XAMPP PHP):
-
-   ```powershell
-   cd C:\xampp\htdocs\ojs\plugins\generic\academicCertificate
-   C:\xampp\php\php.exe C:\path\to\composer.phar install --no-dev
-   ```
-
-4. Klasör izinlerini ayarlayın (Linux):
-
-   ```bash
-   chown -R www-data:www-data plugins/generic/academicCertificate
-   chmod -R 755 plugins/generic/academicCertificate
-   ```
-
-5. OJS yönetici panelinde **Eklentiler** listesini yenileyin.
-
-6. **OJS Akademik Belge Yöneticisi** → **Etkinleştir**.
-
-7. OJS önbelleğini temizleyin: `cache/` içindeki `fc-*` dosyalarını silin veya OJS yönetim araçlarını kullanın.
+| Component | Requirement |
+|---|---|
+| **OJS** | 3.5 LTS (`3.5.0.x`) |
+| **PHP** | 8.2 or higher (`8.2`, `8.3`, `8.4`, `8.5`) |
+| **PHP Extensions** | `gd`, `mbstring`, `mysqli` / `pgsql`, `xml`, `zip` |
+| **PDF Engine** | `tecnickcom/tcpdf` (`^6.7`, installed via Composer / bundled in release archives) |
 
 ---
 
-### Yöntem 3 — Git’ten manuel kurulum (geliştirici)
+## Installation
 
-Geliştirme ortamı veya sürekli güncelleme için:
+### Option 1: Upload Release Archive via OJS Admin (Recommended)
+
+1. Build or download `academicCertificate-{VERSION}-3_5.tar.gz` (includes bundled `vendor/tecnickcom/tcpdf/`).
+2. Log in to OJS as Site Administrator or Journal Manager.
+3. Go to **Settings → Website → Plugins → Upload A New Plugin**.
+4. Upload the `.tar.gz` file and click **Save**.
+5. Find **Academic Certificate Manager for OJS** under **Generic Plugins** and click **Enable**.
+
+### Option 2: Git Clone / Source Installation
 
 ```bash
-cd /var/www/ojs/plugins/generic
-git clone https://github.com/cyasar/academicCertificate.git academicCertificate
+cd /path/to/ojs/plugins/generic/
+git clone <your-repo-url> academicCertificate
 cd academicCertificate
-composer install
+composer install --no-dev
 ```
 
-Geliştirme makinesinden canlı OJS’e senkron (Windows örneği, bu depoda `temp/sync_to_ojs.ps1`):
+Set permissions if required on Linux/macOS, then enable **Academic Certificate Manager for OJS** under **Settings → Website → Plugins**.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File temp\sync_to_ojs.ps1
-```
+Database tables (`reviewer_certificates`, `reviewer_certificate_templates`, `reviewer_certificate_settings`) are created and upgraded automatically via Laravel migrations (`classes/migration/AcademicCertificateInstallMigration.php` and `AcademicCertificateUpgradeMigration.php`).
 
 ---
 
-### Yöntem 4 — `reviewerCertificate` eklentisinden geçiş
+## Configuration
 
-Eski **Reviewer Certificate** (`reviewerCertificate`) kuruluysa:
-
-1. Yeni `academicCertificate` klasörünü `plugins/generic/` altına kurun (Yöntem 1 veya 2).
-2. Eski eklentiyi **devre dışı bırakın**; mümkünse `reviewerCertificate` klasörünü kaldırın veya yeniden adlandırın.
-3. Veritabanında `plugin_settings` ve `versions` tablolarında yalnızca `academicCertificate` / `academiccertificateplugin` kayıtlarının etkin olduğundan emin olun.
-4. Mevcut belge kayıtları `reviewer_certificates` tablosunda kalır; **veri kaybı olmaz**.
-5. OJS önbelleğini temizleyin.
-
-> Ayrıntılı geçiş betikleri geliştirme ortamında `temp/` altında bulunabilir; canlı sunucuda çalıştırmadan önce yedek alın.
+1. Open **Certificates** in the OJS backend sidebar (or **Settings → Website → Plugins → Academic Certificate Manager for OJS → Settings**) to launch **Certificate Studio**.
+2. Enable the desired certificate types (Reviewer, Acceptance, Author, Editorial).
+3. Configure templates, font family/size/color, page orientation, and minimum completed reviews.
+4. Upload a default background image (and optional per-type overrides) and position text blocks in the layout designer.
+5. Click **Preview Certificate** to inspect the generated PDF before saving.
 
 ---
 
-### Kurulum sonrası kontrol listesi
+## Certificate Types & Templates
 
-- [ ] Eklenti listede **etkin** görünüyor
-- [ ] **Ayarlar** modalı hatasız açılıyor
-- [ ] `http://DERGI-URL/certificate/verify/PREVIEW` veya ayarlardaki **Önizleme** çalışıyor
-- [ ] **Belgelerim** menü öğesi eklendi (aşağıya bakın)
-- [ ] Test kullanıcısı ile belge indirilebiliyor
+Available template variables:
 
----
-
-## İlk yapılandırma
-
-1. **Ayarlar → Web Sitesi Ayarları → Eklentiler → OJS Akademik Belge Yöneticisi → Ayarlar**
-
-2. **Varsayılan arka plan** yükleyin (tüm türler için yedek görsel).
-
-3. Sekmelerden belge türünü seçin:
-   - Hakemlik belgesi
-   - Makale kabul belgesi
-   - Yazar sertifikası
-   - Editörlük belgesi
-
-4. Her sekmede:
-   - Tür özel arka plan (isteğe bağlı)
-   - Başlık, gövde, alt bilgi metinleri
-   - Ön izlemede metin bloklarını **sürükleyerek** konumlandırma
-   - **Kaydet**
-
-5. **Görünüm ayarları:**
-   - Yazı tipi (Latin dışı diller için DejaVu Sans önerilir)
-   - Yazı boyutu, metin rengi
-   - Sayfa yönü: **Yatay (Landscape)** — varsayılan A4
-
-6. **Belge türleri:** Hangi belgelerin üretileceğini işaretleyin.
-
-7. **Uygunluk:** Minimum hakemlik sayısı, belge numarası öneki (`ACM`), QR kod.
-
-8. **Önizleme** bağlantısı ile PDF’i kontrol edin.
+| Variable | Description |
+|---|---|
+| `{{$reviewerName}}` | Recipient full name |
+| `{{$reviewerFirstName}}` | Recipient first name |
+| `{{$reviewerLastName}}` | Recipient last name |
+| `{{$journalName}}` | Journal localized name |
+| `{{$journalAcronym}}` | Journal acronym |
+| `{{$submissionTitle}}` | Manuscript title (HTML tags stripped for PDF) |
+| `{{$submissionId}}` | Submission ID |
+| `{{$reviewDate}}` | Review completion date (or decision/publication date) |
+| `{{$reviewYear}}` | Year of review completion |
+| `{{$currentDate}}` | Current date |
+| `{{$currentYear}}` | Current year |
+| `{{$certificateCode}}` | Unique verification code |
+| `{{$dateIssued}}` | Certificate issue date |
 
 ---
 
-## Belge türleri ve şablonlar
+## My Certificates Navigation Menu
 
-### Hakemlik — örnek değişkenler
+To add **My Certificates** to a journal menu:
 
-`{{$reviewerName}}`, `{{$submissionTitle}}`, `{{$journalName}}`, `{{$reviewDate}}`, `{{$certificateCode}}`, `{{$certificateNumber}}`
-
-### Makale kabul — örnek değişkenler
-
-`{{$articleTitle}}`, `{{$authors}}`, `{{$acceptanceDate}}`, `{{$journalName}}`, `{{$certificateCode}}`
-
-### Yazar yayın — örnek değişkenler
-
-`{{$articleTitle}}`, `{{$authors}}`, `{{$publicationDate}}`, `{{$publicationYear}}`, `{{$journalName}}`
-
-### Örnek gövde metni (hakemlik)
-
-```text
-Bu belge, {{$reviewerName}} adlı hakemin
-{{$journalName}} dergisi için
-"{{$submissionTitle}}" başlıklı çalışmayı
-{{$reviewDate}} tarihinde değerlendirdiğini onaylar.
-```
+1. Go to **Settings → Website → Navigation Menus**.
+2. Edit the **User** or **Primary** navigation menu.
+3. Add a menu item of type **My Certificates** (`NMI_TYPE_ACM_MY_CERTIFICATES`).
+4. Save the menu. The link automatically displays only for logged-in users.
 
 ---
 
-## Belgelerim menüsü
+## Verification & Endpoints
 
-Eklenti menü öğesini otomatik eklemez; yönetici istediği menüye ekler:
-
-1. **Ayarlar → Web Sitesi Ayarları → Navigasyon menüleri**
-2. **Kullanıcı** veya **Birincil** menüyü düzenleyin
-3. **Menü öğesi ekle** → tür: **Belgelerim / My Certificates**
-4. Sırayı ayarlayın (ör. Profil altına)
-5. Kaydedin
-
-Sayfa adresi: `https://DERGI-URL/index.php/DERGİ-YOLU/certificate/myCertificates`
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `/certificate/download/{reviewId}` | Authenticated Reviewer / Recipient | Download PDF certificate |
+| `/certificate/myCertificates` | Authenticated User | Browse & filter issued certificates (`?type=reviewer\|acceptance\|author\|editor`) |
+| `/certificate/verify/{code}` | Public | Verify certificate authenticity by 8–32 character hex code |
+| `/certificate/preview` | Journal Manager | Preview template PDF |
+| `/certificate/generateBatch` | Journal Manager | Batch-issue reviewer certificates |
 
 ---
 
-## Kullanım kılavuzu
-
-### Hakemler ve yazarlar
-
-1. İlgili iş tamamlandığında (hakemlik, kabul, yayın) belge uygun hale gelir.
-2. **Belgelerim** sayfasından veya gösterge panelindeki bağlantıdan PDF indirin.
-3. Belgedeki kod veya QR ile doğrulama yapılabilir.
-
-### Dergi yöneticileri
-
-- **Ayarlar:** Şablon, arka plan, düzen, uygunluk kuralları
-- **Toplu üretim:** Ayarlar sayfası altında uygun hakemler için toplu belge
-- **Kabul belgesi:** Gönderi ID girerek manuel kabul belgesi düzenleme
-- **İstatistikler:** Üretilen ve indirilen belge sayıları
-
----
-
-## Doğrulama ve API
-
-### Herkese açık doğrulama
-
-```text
-https://DERGI-URL/index.php/DERGİ-YOLU/certificate/verify/BELGE-KODU
-```
-
-### Önemli uç noktalar
-
-| Uç nokta | Açıklama | Erişim |
-|----------|----------|--------|
-| `/certificate/download/{reviewId}` | Hakem belgesi indir | İlgili hakem |
-| `/certificate/myCertificates` | Belgelerim listesi | Giriş yapmış kullanıcı |
-| `/certificate/verify/{code}` | Doğrulama | Herkese açık |
-| Eklenti `manage` → `preview` | Şablon önizleme | Yönetici |
-| Eklenti `manage` → `generateBatch` | Toplu üretim | Yönetici |
-
----
-
-## Geliştirme ve test
+## Development & Testing
 
 ```bash
-composer install
-composer test              # Birim + entegrasyon
-composer test:all          # Tüm PHP test paketleri
-composer test:compatibility  # OJS 3.3 / 3.4 / 3.5
-```
+# Install dependencies (including PHPUnit 11)
+COMPOSER_NO_BLOCKING=1 COMPOSER_NO_SECURITY_BLOCKING=1 composer install
 
-Sürüm paketi oluşturma (Git Bash / WSL):
+# Run all PHPUnit test suites (Unit, Integration, Compatibility, Security, Locale)
+composer test:all
 
-```bash
+# Or run PHPUnit directly
+vendor/bin/phpunit
+
+# Run OJS 3.5 LTS compatibility validation script
+php tests/scripts/validate_ojs35_compatibility.php
+
+# Build OJS 3.5 LTS distribution archive
 ./release.sh 1.8.0
 ```
 
-E2E testler için Docker ile OJS konteynerleri gerekir; ayrıntılar `TESTING.md` ve `CLAUDE.md` dosyalarında.
-
-### Veritabanı tabloları
-
-| Tablo | Açıklama |
-|-------|----------|
-| `reviewer_certificates` | Düzenlenen belge kayıtları |
-| `reviewer_certificate_templates` | Şablon yapılandırmaları |
-| `reviewer_certificate_settings` | Yerelleştirilmiş ayarlar |
-
-> Tablo adları geriye dönük uyumluluk için `reviewer_*` önekini korur.
+See [tests/README.md](tests/README.md) and [AGENTS.md](AGENTS.md) for detailed test and architecture documentation.
 
 ---
 
-## Sorun giderme
+## Troubleshooting
 
-| Sorun | Olası çözüm |
-|-------|-------------|
-| Eklenti listede görünmüyor | Klasör adı `academicCertificate` olmalı; `version.xml` ve `AcademicCertificatePlugin.php` mevcut olmalı |
-| Ayarlar açılmıyor | OJS `cache/` temizleyin; yönetici rolüyle giriş yapın |
-| PDF’te `??????` karakterler | DejaVu Sans seçin veya Unicode otomatik geçişi bekleyin; DB `utf8mb4` olsun |
-| Arka plan görünmüyor | JPG/PNG, max 5 MB; `files/journals/{contextId}/academicCertificate/` yazılabilir olmalı |
-| Belgelerim boş | Menü öğesi eklendi mi? Kullanıcının tamamlanmış işi var mı? Eklenti etkin mi? |
-| Sınıf bulunamadı hatası | `composer install` çalıştırın; OJS 3.3’te `compat_autoloader.php` pakette olmalı |
-
-Hata bildirimi: [GitHub Issues](https://github.com/cyasar/academicCertificate/issues) — OJS sürümü, PHP sürümü, hata mesajı ve adımları ekleyin.
+- **Missing translations (`##key##`):** Ensure your OJS 3.5 locale directory exists under `locale/<code>/locale.po` (e.g., `locale/en/locale.po`, `locale/tr/locale.po`) and clear OJS data/template caches.
+- **TCPDF / PDF class not found:** Run `composer install --no-dev` inside `plugins/generic/academicCertificate/` or install from a built `-3_5.tar.gz` release package.
+- **Missing database tables:** Enable the plugin via the OJS Plugins grid (or visit **Certificate Studio**) to trigger `ensurePluginSchema()`.
 
 ---
 
-## Lisans ve atıf
+## License & Credits
 
-Bu proje **GNU General Public License v3.0** ile lisanslanmıştır.
-
-- **Holistence Publication** — Cumali Yaşar, Mehmet Sahin — https://holistence.com/
-- **Orijinal proje:** Serhiy O. Semerikov — [Reviewer Certificate Plugin](https://github.com/ssemerikov/academicCertificate)
-
-### Teşekkürler
-
-Dr. Olha Pinchuk, Dr. Uğur Koçak, Pedro Felipe Rocha, Dr. Pavlo Nechypurenko ve PKP topluluğuna katkıları için teşekkürler.
-
----
-
-## Ek kaynaklar
-
-- [OJS Dokümantasyonu](https://docs.pkp.sfu.ca/learning-ojs/)
-- [PKP Forum](https://forum.pkp.sfu.ca/)
-- [Değişiklik günlüğü](CHANGELOG.md)
-- [Plugin Gallery rehberi](PLUGIN_GALLERY.md) (PKP galerisi için)
-
----
-
-**Holistence Publication** · contact@holistence.com · [holistence.com](https://holistence.com/)
+- **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))
+- **Academic Certificate Manager (v1.8.0):** Cumali Yaşar, Mehmet Sahin — [Holistence Publication](https://holistence.com/)
+- **Original Reviewer Certificate Plugin (≤ v1.7.0):** Serhiy O. Semerikov

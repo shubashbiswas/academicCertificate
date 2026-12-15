@@ -1,0 +1,660 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: academicCertificate 1.8.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-06-11 00:00+0000\n"
+"PO-Revision-Date: 2026-12-15 16:46+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "plugins.generic.academicCertificate.displayName"
+msgstr "Academic Certificate Manager for OJS"
+
+msgid "plugins.generic.academicCertificate.description"
+msgstr "Generate and manage PDF academic certificates for reviewers, authors, and editors — acceptance, publication, and editorial documents with public verification."
+
+msgid "plugins.generic.academicCertificate.certificateTitle"
+msgstr "Сертифікат рецензента"
+
+msgid "plugins.generic.academicCertificate.certificateSubject"
+msgstr "Сертифікат експертної оцінки"
+
+msgid "plugins.generic.academicCertificate.certificateAvailable"
+msgstr "Ваш сертифікат готовий!"
+
+msgid "plugins.generic.academicCertificate.certificateAvailableDescription"
+msgstr "Дякуємо за завершення рецензування. Тепер ви можете завантажити свій сертифікат визнання."
+
+msgid "plugins.generic.academicCertificate.certificateWillBeGenerated"
+msgstr "Ваш сертифікат буде згенеровано автоматично при натисканні кнопки завантаження."
+
+msgid "plugins.generic.academicCertificate.downloadCertificate"
+msgstr "Завантажити сертифікат"
+
+msgid "plugins.generic.academicCertificate.settings.description"
+msgstr "Configure certificate templates, document types, and eligibility rules."
+
+msgid "plugins.generic.academicCertificate.settings.landscapeA4Hint"
+msgstr "Certificates use A4 landscape (297 × 210 mm). Upload background images at 3508 × 2480 px (300 DPI) for best print quality."
+
+msgid "plugins.generic.academicCertificate.settings.designerTitle"
+msgstr "Certificate layout designer"
+
+msgid "plugins.generic.academicCertificate.settings.designerHint"
+msgstr "Drag the Header, Body, Footer, and Code blocks on the preview to position text on the background. Changes apply to PDF output after you save."
+
+msgid "plugins.generic.academicCertificate.settings.designerDimensions"
+msgstr "A4 landscape: {$width} × {$height} mm — recommended background {$widthPx} × {$heightPx} px (300 DPI)"
+
+msgid "plugins.generic.academicCertificate.settings.useDefaultBackground"
+msgstr "Use default background image"
+
+msgid "plugins.generic.academicCertificate.settings.certType.reviewer"
+msgstr "Reviewer certificate"
+
+msgid "plugins.generic.academicCertificate.settings.certType.acceptance"
+msgstr "Acceptance certificate"
+
+msgid "plugins.generic.academicCertificate.settings.certType.author"
+msgstr "Author certificate"
+
+msgid "plugins.generic.academicCertificate.settings.certType.editor"
+msgstr "Editorial certificate"
+
+msgid "plugins.generic.academicCertificate.settings.editorHeaderText"
+msgstr "Editorial certificate header"
+
+msgid "plugins.generic.academicCertificate.settings.editorHeaderTextDescription"
+msgstr "Title shown on editorial certificates. Leave blank to use the default."
+
+msgid "plugins.generic.academicCertificate.settings.editorBodyTemplate"
+msgstr "Editorial certificate body"
+
+msgid "plugins.generic.academicCertificate.settings.editorBodyTemplateDescription"
+msgstr "Main text for editorial service certificates. Use template variables below."
+
+msgid "plugins.generic.academicCertificate.settings.editorFooterText"
+msgstr "Editorial certificate footer"
+
+msgid "plugins.generic.academicCertificate.settings.editorFooterTextDescription"
+msgstr "Optional footer for editorial certificates."
+
+msgid "plugins.generic.academicCertificate.editor.defaultHeader"
+msgstr "Certificate of Editorial Service"
+
+msgid "plugins.generic.academicCertificate.settings.templateSettings"
+msgstr "Налаштування шаблону сертифіката"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImage"
+msgstr "Фонове зображення"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImageDescription"
+msgstr "Завантажте фонове зображення для сертифіката (JPG або PNG, рекомендований розмір: 2100x2970 пікселів для A4)"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImages"
+msgstr "Background Images"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImageDefault"
+msgstr "Default background (all certificate types)"
+
+msgid "plugins.generic.academicCertificate.settings.backgroundImageDefaultDescription"
+msgstr "Used for every certificate type unless a type-specific image is uploaded below."
+
+msgid "plugins.generic.academicCertificate.settings.currentImage"
+msgstr "Поточне фонове зображення"
+
+msgid "plugins.generic.academicCertificate.settings.headerText"
+msgstr "Текст заголовка"
+
+msgid "plugins.generic.academicCertificate.settings.headerTextDescription"
+msgstr "Основний заголовок, що відображається у верхній частині сертифіката"
+
+msgid "plugins.generic.academicCertificate.settings.headerTextRequired"
+msgstr "Текст заголовка є обов'язковим"
+
+msgid "plugins.generic.academicCertificate.settings.bodyTemplate"
+msgstr "Шаблон тіла сертифіката"
+
+msgid "plugins.generic.academicCertificate.settings.bodyTemplateDescription"
+msgstr "Основний вміст сертифіката. Використовуйте змінні шаблону для вставки динамічного вмісту."
+
+msgid "plugins.generic.academicCertificate.settings.bodyTemplateRequired"
+msgstr "Шаблон тіла сертифіката є обов'язковим"
+
+msgid "plugins.generic.academicCertificate.settings.footerText"
+msgstr "Текст нижнього колонтитула"
+
+msgid "plugins.generic.academicCertificate.settings.footerTextDescription"
+msgstr "Необов'язковий текст, що відображається у нижній частині сертифіката"
+
+msgid "plugins.generic.academicCertificate.settings.availableVariables"
+msgstr "Доступні змінні шаблону"
+
+msgid "plugins.generic.academicCertificate.settings.availableVariablesDescription"
+msgstr "Використовуйте ці змінні у своїх шаблонах для вставки динамічного вмісту:"
+
+msgid "plugins.generic.academicCertificate.settings.defaultTemplate"
+msgstr "Типовий шаблон"
+
+msgid "plugins.generic.academicCertificate.settings.useDefaultTemplate"
+msgstr "Використовувати типовий шаблон"
+
+msgid "plugins.generic.academicCertificate.settings.appearance"
+msgstr "Налаштування вигляду"
+
+msgid "plugins.generic.academicCertificate.settings.fontFamily"
+msgstr "Сімейство шрифтів"
+
+msgid "plugins.generic.academicCertificate.settings.font.helvetica"
+msgstr "Helvetica"
+
+msgid "plugins.generic.academicCertificate.settings.font.times"
+msgstr "Times New Roman"
+
+msgid "plugins.generic.academicCertificate.settings.font.courier"
+msgstr "Courier"
+
+msgid "plugins.generic.academicCertificate.settings.font.dejavusans"
+msgstr "DejaVu Sans"
+
+msgid "plugins.generic.academicCertificate.settings.fontSize"
+msgstr "Розмір шрифту"
+
+msgid "plugins.generic.academicCertificate.settings.pageOrientation"
+msgstr "Page Orientation"
+
+msgid "plugins.generic.academicCertificate.settings.pageOrientationDescription"
+msgstr "Choose portrait (vertical) or landscape (horizontal) layout for the certificate"
+
+msgid "plugins.generic.academicCertificate.settings.orientation.portrait"
+msgstr "Portrait (Vertical)"
+
+msgid "plugins.generic.academicCertificate.settings.orientation.landscape"
+msgstr "Landscape (Horizontal)"
+
+msgid "plugins.generic.academicCertificate.settings.textColor"
+msgstr "Колір тексту (RGB)"
+
+msgid "plugins.generic.academicCertificate.settings.textColorDescription"
+msgstr "Вкажіть колір тексту, використовуючи значення RGB (0-255 для кожного компонента)"
+
+msgid "plugins.generic.academicCertificate.settings.eligibility"
+msgstr "Критерії прийнятності"
+
+msgid "plugins.generic.academicCertificate.settings.minimumReviews"
+msgstr "Мінімальна кількість завершених рецензій"
+
+msgid "plugins.generic.academicCertificate.settings.minimumReviewsDescription"
+msgstr "Мінімальна кількість завершених рецензій, необхідна перед тим, як рецензент може отримати сертифікат"
+
+msgid "plugins.generic.academicCertificate.settings.minimumReviewsInvalid"
+msgstr "Мінімальна кількість рецензій має бути числом, більшим або рівним 1"
+
+msgid "plugins.generic.academicCertificate.settings.verification"
+msgstr "Параметри перевірки"
+
+msgid "plugins.generic.academicCertificate.settings.includeQRCode"
+msgstr "Включити QR-код для перевірки сертифіката"
+
+msgid "plugins.generic.academicCertificate.settings.previewCertificate"
+msgstr "Переглянути сертифікат"
+
+msgid "plugins.generic.academicCertificate.settings.invalidImageType"
+msgstr "Недійсний тип зображення. Будь ласка, завантажте файл JPG або PNG."
+
+msgid "plugins.generic.academicCertificate.settings.uploadFailed"
+msgstr "Помилка завантаження файлу. Будь ласка, спробуйте ще раз."
+
+msgid "plugins.generic.academicCertificate.settings.fontUnicodeWarning"
+msgstr "Примітка: шрифти Helvetica, Times New Roman та Courier підтримують лише латинські символи. Якщо ваш журнал використовує кириличні, арабські, китайські або інші нелатинські символи, плагін автоматично використає шрифт DejaVu Sans для цих текстових елементів."
+
+msgid "plugins.generic.academicCertificate.error.reviewNotCompleted"
+msgstr "Це рецензування ще не завершено. Сертифікати доступні лише для завершених рецензій."
+
+msgid "plugins.generic.academicCertificate.error.noCertificateCode"
+msgstr "Код сертифіката не надано"
+
+msgid "plugins.generic.academicCertificate.error.invalidCertificate"
+msgstr "Недійсний код сертифіката. Цей сертифікат не може бути перевірений."
+
+msgid "plugins.generic.academicCertificate.error.noReviewersSelected"
+msgstr "Не вибрано жодного рецензента для пакетного генерування сертифікатів"
+
+msgid "plugins.generic.academicCertificate.error.accessDenied"
+msgstr "Доступ заборонено. У вас немає дозволу на завантаження цього сертифіката."
+
+msgid "plugins.generic.academicCertificate.error.certificateRevoked"
+msgstr "This certificate has been revoked and is no longer valid."
+
+msgid "plugins.generic.academicCertificate.error.certificateTypeNotAvailable"
+msgstr "PDF download for this certificate type is not yet available."
+
+msgid "plugins.generic.academicCertificate.error.acceptanceDisabled"
+msgstr "Article acceptance certificates are disabled for this journal."
+
+msgid "plugins.generic.academicCertificate.error.submissionNotAccepted"
+msgstr "This submission has not been accepted for publication."
+
+msgid "plugins.generic.academicCertificate.error.submissionNotPublished"
+msgstr "This article has not been published yet."
+
+msgid "plugins.generic.academicCertificate.error.authorDisabled"
+msgstr "Author publication certificates are disabled for this journal."
+
+msgid "plugins.generic.academicCertificate.error.invalidSubmissionId"
+msgstr "Please enter a valid submission ID."
+
+msgid "plugins.generic.academicCertificate.error.noAuthorForSubmission"
+msgstr "No author account could be matched for this submission."
+
+msgid "plugins.generic.academicCertificate.verify.title"
+msgstr "Перевірити сертифікат"
+
+msgid "plugins.generic.academicCertificate.verify.description"
+msgstr "Введіть код сертифіката для перевірки його автентичності"
+
+msgid "plugins.generic.academicCertificate.verify.code"
+msgstr "Код сертифіката"
+
+msgid "plugins.generic.academicCertificate.verify.button"
+msgstr "Перевірити сертифікат"
+
+msgid "plugins.generic.academicCertificate.verify.valid"
+msgstr "Сертифікат дійсний"
+
+msgid "plugins.generic.academicCertificate.verify.invalid"
+msgstr "Сертифікат недійсний"
+
+msgid "plugins.generic.academicCertificate.verify.invalidDescription"
+msgstr "Введений вами код сертифіката недійсний або не існує в нашій системі."
+
+msgid "plugins.generic.academicCertificate.verify.certificateCode"
+msgstr "Код сертифіката"
+
+msgid "plugins.generic.academicCertificate.verify.reviewerName"
+msgstr "Ім'я рецензента"
+
+msgid "plugins.generic.academicCertificate.verify.journalName"
+msgstr "Назва журналу"
+
+msgid "plugins.generic.academicCertificate.verify.dateIssued"
+msgstr "Дата видачі"
+
+msgid "plugins.generic.academicCertificate.batch.title"
+msgstr "Пакетне генерування сертифікатів"
+
+msgid "plugins.generic.academicCertificate.batch.description"
+msgstr "Генеруйте сертифікати для кількох рецензентів одночасно. Виберіть рецензентів зі списку нижче, які завершили рецензування, але ще не мають сертифікатів."
+
+msgid "plugins.generic.academicCertificate.batch.selectReviewers"
+msgstr "Виберіть рецензентів"
+
+msgid "plugins.generic.academicCertificate.batch.completedReviews"
+msgstr "завершених рецензій"
+
+msgid "plugins.generic.academicCertificate.batch.noEligibleReviewers"
+msgstr "Прийнятних рецензентів не знайдено. Усі рецензенти мають сертифікати для своїх завершених рецензій."
+
+msgid "plugins.generic.academicCertificate.batch.selectMultipleHint"
+msgstr "Утримуйте Ctrl (Windows/Linux) або Cmd (Mac) для вибору кількох рецензентів"
+
+msgid "plugins.generic.academicCertificate.batch.generate"
+msgstr "Генерувати сертифікати"
+
+msgid "plugins.generic.academicCertificate.batch.generating"
+msgstr "Генерування сертифікатів..."
+
+msgid "plugins.generic.academicCertificate.batch.noSelection"
+msgstr "Будь ласка, виберіть принаймні одного рецензента"
+
+msgid "plugins.generic.academicCertificate.batch.certificatesGenerated"
+msgstr "сертифікат(и/ів) успішно згенеровано"
+
+msgid "plugins.generic.academicCertificate.batch.error"
+msgstr "Виникла помилка під час генерування сертифікатів. Будь ласка, спробуйте ще раз."
+
+msgid "plugins.generic.academicCertificate.batch.generated"
+msgstr "{$count} сертифікат(и/ів) успішно згенеровано"
+
+msgid "plugins.generic.academicCertificate.statistics.title"
+msgstr "Статистика сертифікатів"
+
+msgid "plugins.generic.academicCertificate.statistics.description"
+msgstr "Огляд генерування та використання сертифікатів у вашому журналі"
+
+msgid "plugins.generic.academicCertificate.statistics.totalCertificates"
+msgstr "Всього видано сертифікатів"
+
+msgid "plugins.generic.academicCertificate.statistics.totalDownloads"
+msgstr "Всього завантажень"
+
+msgid "plugins.generic.academicCertificate.statistics.uniqueReviewers"
+msgstr "Унікальних рецензентів із сертифікатами"
+
+msgid "plugins.generic.academicCertificate.stats.totalIssued"
+msgstr "Всього видано сертифікатів"
+
+msgid "plugins.generic.academicCertificate.stats.totalDownloads"
+msgstr "Всього завантажень"
+
+msgid "plugins.generic.academicCertificate.stats.averageDownloads"
+msgstr "Середня кількість завантажень на сертифікат"
+
+msgid "plugins.generic.academicCertificate.settings"
+msgstr "Налаштування сертифікатів"
+
+msgid "plugins.generic.academicCertificate.settings.reviewerBackgroundImage"
+msgstr "Reviewer certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceBackgroundImage"
+msgstr "Article acceptance certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.authorBackgroundImage"
+msgstr "Author certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.editorBackgroundImage"
+msgstr "Editorial contribution certificate background (optional)"
+
+msgid "plugins.generic.academicCertificate.settings.typeBackgroundImageDescription"
+msgstr "Optional override for this certificate type only. Leave empty to use the default background above."
+
+msgid "plugins.generic.academicCertificate.settings.certificateNumberPrefix"
+msgstr "Certificate Number Prefix"
+
+msgid "plugins.generic.academicCertificate.settings.certificateNumberPrefixDescription"
+msgstr "Prefix used in certificate numbers (e.g. ACM-REV-2026-000001). Letters and numbers only."
+
+msgid "plugins.generic.academicCertificate.myCertificates.title"
+msgstr "Мої сертифікати"
+
+msgid "plugins.generic.academicCertificate.myCertificates.description"
+msgstr "Нижче наведено список усіх ваших рецензентських сертифікатів для цього журналу."
+
+msgid "plugins.generic.academicCertificate.myCertificates.dateIssued"
+msgstr "Дата видачі"
+
+msgid "plugins.generic.academicCertificate.myCertificates.submissionTitle"
+msgstr "Назва подання"
+
+msgid "plugins.generic.academicCertificate.myCertificates.certificateCode"
+msgstr "Код сертифіката"
+
+msgid "plugins.generic.academicCertificate.myCertificates.certificateNumber"
+msgstr "Certificate Number"
+
+msgid "plugins.generic.academicCertificate.myCertificates.certificateType"
+msgstr "Certificate Type"
+
+msgid "plugins.generic.academicCertificate.myCertificates.journalName"
+msgstr "Journal"
+
+msgid "plugins.generic.academicCertificate.myCertificates.status"
+msgstr "Status"
+
+msgid "plugins.generic.academicCertificate.myCertificates.actions"
+msgstr "Дії"
+
+msgid "plugins.generic.academicCertificate.myCertificates.noCertificates"
+msgstr "У вас ще немає сертифікатів. Сертифікати генеруються після завершення рецензування."
+
+msgid "plugins.generic.academicCertificate.myCertificates.viewAll"
+msgstr "Переглянути всі мої сертифікати"
+
+msgid "plugins.generic.academicCertificate.myCertificates.filterType"
+msgstr "Filter by type"
+
+msgid "plugins.generic.academicCertificate.myCertificates.filterAll"
+msgstr "All types"
+
+msgid "plugins.generic.academicCertificate.myCertificates.verifyLink"
+msgstr "Verify"
+
+msgid "plugins.generic.academicCertificate.myCertificates.titleHidden"
+msgstr "Hidden for blind review"
+
+msgid "plugins.generic.academicCertificate.myCertificates.pendingIssuance"
+msgstr "Certificate will be available after issuance"
+
+msgid "plugins.generic.academicCertificate.navigation.myCertificates"
+msgstr "My Certificates"
+
+msgid "plugins.generic.academicCertificate.navigation.myCertificates.description"
+msgstr "Link to the My Certificates page for logged-in users (reviewer, author, and editorial certificates)."
+
+msgid "plugins.generic.academicCertificate.certificateType.reviewer"
+msgstr "Reviewer Certificate"
+
+msgid "plugins.generic.academicCertificate.certificateType.acceptance"
+msgstr "Article Acceptance Certificate"
+
+msgid "plugins.generic.academicCertificate.certificateType.author"
+msgstr "Author Certificate"
+
+msgid "plugins.generic.academicCertificate.certificateType.editor"
+msgstr "Editorial Contribution Certificate"
+
+msgid "plugins.generic.academicCertificate.status.valid"
+msgstr "Valid"
+
+msgid "plugins.generic.academicCertificate.status.revoked"
+msgstr "Revoked"
+
+msgid "plugins.generic.academicCertificate.status.pending"
+msgstr "Pending"
+
+msgid "plugins.generic.academicCertificate.settings.certificateTypes"
+msgstr "Certificate Types"
+
+msgid "plugins.generic.academicCertificate.settings.enableReviewerCertificates"
+msgstr "Enable reviewer certificates"
+
+msgid "plugins.generic.academicCertificate.settings.enableAcceptanceCertificates"
+msgstr "Enable article acceptance certificates"
+
+msgid "plugins.generic.academicCertificate.settings.enableAuthorCertificates"
+msgstr "Enable author publication certificates"
+
+msgid "plugins.generic.academicCertificate.settings.enableEditorCertificates"
+msgstr "Enable editorial contribution certificates"
+
+msgid "plugins.generic.academicCertificate.settings.hideReviewerSubmissionTitle"
+msgstr "Hide submission title on reviewer certificates (blind review privacy)"
+
+msgid "plugins.generic.academicCertificate.acceptance.defaultHeader"
+msgstr "Article Acceptance Certificate"
+
+msgid "plugins.generic.academicCertificate.author.defaultHeader"
+msgstr "Author Certificate"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceTemplateSettings"
+msgstr "Article Acceptance Certificate Template"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceHeaderText"
+msgstr "Acceptance header text"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceHeaderTextDescription"
+msgstr "Header displayed on article acceptance certificates. Leave empty to use the default."
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceBodyTemplate"
+msgstr "Acceptance body template"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceBodyTemplateDescription"
+msgstr "Main text for acceptance certificates. Use the variables listed below."
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceFooterText"
+msgstr "Acceptance footer text"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceFooterTextDescription"
+msgstr "Optional footer for acceptance certificates."
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceAvailableVariables"
+msgstr "Acceptance template variables"
+
+msgid "plugins.generic.academicCertificate.settings.acceptanceAvailableVariablesDescription"
+msgstr "These variables can be used in the acceptance certificate template:"
+
+msgid "plugins.generic.academicCertificate.settings.authorTemplateSettings"
+msgstr "Author Certificate Template"
+
+msgid "plugins.generic.academicCertificate.settings.authorHeaderText"
+msgstr "Author certificate header text"
+
+msgid "plugins.generic.academicCertificate.settings.authorHeaderTextDescription"
+msgstr "Header displayed on author publication certificates. Leave empty to use the default."
+
+msgid "plugins.generic.academicCertificate.settings.authorBodyTemplate"
+msgstr "Author certificate body template"
+
+msgid "plugins.generic.academicCertificate.settings.authorBodyTemplateDescription"
+msgstr "Main text for author certificates issued after publication. Use the variables listed below."
+
+msgid "plugins.generic.academicCertificate.settings.authorFooterText"
+msgstr "Author certificate footer text"
+
+msgid "plugins.generic.academicCertificate.settings.authorFooterTextDescription"
+msgstr "Optional footer for author publication certificates."
+
+msgid "plugins.generic.academicCertificate.settings.authorAvailableVariables"
+msgstr "Author certificate template variables"
+
+msgid "plugins.generic.academicCertificate.settings.authorAvailableVariablesDescription"
+msgstr "These variables can be used in the author certificate template:"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.title"
+msgstr "Manual Acceptance Certificate Issuance"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.description"
+msgstr "Create an acceptance certificate record for a submission when automatic detection did not issue one. Authors can then download the PDF from My Certificates."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.submissionId"
+msgstr "Submission ID"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.issue"
+msgstr "Issue certificate"
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.issuing"
+msgstr "Issuing..."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.success"
+msgstr "Acceptance certificate issued successfully."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.alreadyExists"
+msgstr "An acceptance certificate already exists for this submission."
+
+msgid "plugins.generic.academicCertificate.issueAcceptance.error"
+msgstr "Failed to issue acceptance certificate."
+
+msgid "plugins.generic.academicCertificate.error.noContext"
+msgstr "Контекст журналу недоступний. Переконайтеся, що ви отримуєте доступ з дійсного журналу."
+
+msgid "plugins.generic.academicCertificate.error.daoNotAvailable"
+msgstr "Доступ до бази даних наразі недоступний. Зверніться до системного адміністратора."
+
+msgid "plugins.generic.academicCertificate.email.name"
+msgstr "Reviewer Certificate Notification"
+
+msgid "plugins.generic.academicCertificate.email.description"
+msgstr "Email template sent to reviewers notifying them that their certificate is ready for download."
+
+msgid "plugins.generic.academicCertificate.settings.presetsTitle"
+msgstr "Premade Certificate Templates"
+
+msgid "plugins.generic.academicCertificate.settings.presetsDescription"
+msgstr "Choose a ready-made vector design to apply frames, orientation, typography, and layout in one click — no background image upload required."
+
+msgid "plugins.generic.academicCertificate.settings.applyPresetTexts"
+msgstr "Also fill recommended header, body, and footer wording"
+
+msgid "plugins.generic.academicCertificate.settings.applyPreset"
+msgstr "Apply Template"
+
+msgid "plugins.generic.academicCertificate.settings.presetApplied"
+msgstr "Applied"
+
+msgid "plugins.generic.academicCertificate.preset.classic.name"
+msgstr "Classic"
+
+msgid "plugins.generic.academicCertificate.preset.classic.description"
+msgstr "Navy and gold double-line academic frame with corner brackets."
+
+msgid "plugins.generic.academicCertificate.preset.modern.name"
+msgstr "Modern"
+
+msgid "plugins.generic.academicCertificate.preset.modern.description"
+msgstr "Ice-teal canvas with a solid vertical accent strip and clean lines."
+
+msgid "plugins.generic.academicCertificate.preset.academic.name"
+msgstr "Academic"
+
+msgid "plugins.generic.academicCertificate.preset.academic.description"
+msgstr "Tall crimson and gold university diploma layout."
+
+msgid "plugins.generic.academicCertificate.preset.minimal.name"
+msgstr "Minimal"
+
+msgid "plugins.generic.academicCertificate.preset.minimal.description"
+msgstr "Crisp white monochrome design with subtle hairline borders."
+
+msgid "plugins.generic.academicCertificate.preset.corporate.name"
+msgstr "Corporate"
+
+msgid "plugins.generic.academicCertificate.preset.corporate.description"
+msgstr "Deep blue vertical strip with shaded header and footer bands."
+
+msgid "plugins.generic.academicCertificate.preset.custom.name"
+msgstr "Custom"
+
+msgid "plugins.generic.academicCertificate.preset.custom.description"
+msgstr "Use your own uploaded background image or a plain blank canvas."
+
+msgid "plugins.generic.academicCertificate.settings.tabTemplates"
+msgstr "Templates"
+
+msgid "plugins.generic.academicCertificate.settings.tabDesigner"
+msgstr "Layout Designer"
+
+msgid "plugins.generic.academicCertificate.settings.tabAppearance"
+msgstr "Appearance & Rules"
+
+msgid "plugins.generic.academicCertificate.settings.tabTools"
+msgstr "Tools & Stats"
+
+msgid "plugins.generic.academicCertificate.settings.activeTemplate"
+msgstr "Active"
+
+msgid "plugins.generic.academicCertificate.settings.inspectorTitle"
+msgstr "Template Content & Background"
+
+msgid "plugins.generic.academicCertificate.settings.insertVariableHint"
+msgstr "Click any variable chip to insert it into the body template."
+
+msgid "plugins.generic.academicCertificate.settings.uploadBackgroundHint"
+msgstr "PNG or JPG up to 5 MB (recommended 3508 × 2480 px at 300 DPI)"
+
+msgid "plugins.generic.academicCertificate.settings.presetAppliedToast"
+msgstr "Template applied. Click Save at the bottom to keep changes."
+
+msgid "plugins.generic.academicCertificate.settings.variableInsertedToast"
+msgstr "Inserted into body template"
+
+msgid "plugins.generic.academicCertificate.studio.title"
+msgstr "Certificate Studio"
+
+msgid "plugins.generic.academicCertificate.studio.navLabel"
+msgstr "Certificates"
+
+msgid "plugins.generic.academicCertificate.studio.openStudio"
+msgstr "Open Certificate Studio"
+
+msgid "plugins.generic.academicCertificate.studio.savedSuccess"
+msgstr "Certificate settings saved successfully."
+
+msgid "plugins.generic.academicCertificate.studio.validationError"
+msgstr "Please review the highlighted fields before saving."
+
+msgid "plugins.generic.academicCertificate.studio.backToPlugins"
+msgstr "Plugins"

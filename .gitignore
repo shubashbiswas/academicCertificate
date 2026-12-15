@@ -6,7 +6,9 @@
 
 composer.lock
 composer.phar
+vendor/
 .phpunit.result.cache
+.phpunit.cache/
 /tests/logs/
 /tests/coverage/
 /tests/tmp/
@@ -31,6 +33,8 @@ run-tests.sh
 node_modules/
 package-lock.json
 test-results/
+playwright-report/
+blob-report/
 .playwright-mcp/
 
 # Debug artifacts

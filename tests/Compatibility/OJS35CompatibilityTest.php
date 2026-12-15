@@ -1,16 +1,18 @@
 <?php
 /**
- * OJS 3.5 Compatibility Tests
+ * OJS 3.5 LTS Compatibility Tests
  *
- * Tests plugin compatibility with OJS 3.5.x APIs and functionality.
- * OJS 3.5 continues to use the Repo facade pattern with potential new features.
+ * Tests plugin compatibility with OJS 3.5 LTS APIs and functionality.
+ * OJS 3.5 uses the Repo facade pattern, Laravel mailables, and PHP 8.2+.
  */
 
 require_once dirname(__FILE__) . '/../bootstrap.php';
 require_once BASE_SYS_DIR . '/AcademicCertificatePlugin.php';
 require_once BASE_SYS_DIR . '/classes/CertificateDAO.php';
+require_once BASE_SYS_DIR . '/classes/AcademicCertificateMailable.php';
 
 use APP\plugins\generic\academicCertificate\AcademicCertificatePlugin;
+use APP\plugins\generic\academicCertificate\classes\AcademicCertificateMailable;
 use APP\plugins\generic\academicCertificate\classes\CertificateDAO;
 
 class OJS35CompatibilityTest extends TestCase
@@ -24,7 +26,7 @@ class OJS35CompatibilityTest extends TestCase
 
         // Skip if not testing OJS 3.5
         if (!$this->isOJSVersion('3.5')) {
-            $this->markTestSkipped('This test is for OJS 3.5 only');
+            $this->markTestSkipped('This test is for OJS 3.5 LTS only');
         }
 
         $this->plugin = new AcademicCertificatePlugin();
@@ -37,73 +39,72 @@ class OJS35CompatibilityTest extends TestCase
     }
 
     /**
-     * Test plugin registration in OJS 3.5
+     * Test plugin registration in OJS 3.5 LTS
      */
     public function testPluginRegistration(): void
     {
         $this->requireOJSVersion('3.5');
 
-        // Plugin should register successfully
         $registered = $this->plugin->register('generic', BASE_SYS_DIR, 1);
 
-        $this->assertTrue($registered, 'Plugin should register successfully in OJS 3.5');
+        $this->assertTrue($registered, 'Plugin should register successfully in OJS 3.5 LTS');
     }
 
     /**
-     * Test Repo facade availability in OJS 3.5
+     * Test Repo facade availability in OJS 3.5 LTS
      */
     public function testRepoFacadeAvailability(): void
     {
         $this->requireOJSVersion('3.5');
 
-        // Repo facade should exist in OJS 3.5
         $this->assertTrue(
             class_exists('APP\\facades\\Repo'),
-            'Repo facade should exist in OJS 3.5'
+            'Repo facade should exist in OJS 3.5 LTS'
         );
     }
 
     /**
-     * Test User Repository in OJS 3.5
+     * Test User Repository in OJS 3.5 LTS
      */
     public function testUserRepository(): void
     {
         $this->requireOJSVersion('3.5');
 
-        if (!class_exists('APP\\facades\\Repo')) {
-            $this->markTestSkipped('Repo facade not available');
-        }
-
         $userRepo = \APP\facades\Repo::user();
-        $this->assertNotNull($userRepo, 'User repository should be available in OJS 3.5');
+        $this->assertNotNull($userRepo, 'User repository should be available in OJS 3.5 LTS');
     }
 
     /**
-     * Test Submission Repository in OJS 3.5
+     * Test Submission Repository in OJS 3.5 LTS
      */
     public function testSubmissionRepository(): void
     {
         $this->requireOJSVersion('3.5');
 
-        if (!class_exists('APP\\facades\\Repo')) {
-            $this->markTestSkipped('Repo facade not available');
-        }
-
         $submissionRepo = \APP\facades\Repo::submission();
-        $this->assertNotNull($submissionRepo, 'Submission repository should be available in OJS 3.5');
+        $this->assertNotNull($submissionRepo, 'Submission repository should be available in OJS 3.5 LTS');
     }
 
     /**
-     * Test backward compatibility with OJS 3.4
+     * Test core PKP/APP classes exist in OJS 3.5 LTS
      */
-    public function testBackwardCompatibilityWith34(): void
+    public function testCoreClassesCompatibility(): void
     {
         $this->requireOJSVersion('3.5');
 
-        // Should maintain compatibility with OJS 3.4 patterns
         $this->assertTrue(
-            class_exists('DAORegistry'),
-            'DAORegistry should still exist for backward compatibility'
+            class_exists('PKP\\db\\DAORegistry'),
+            'PKP\\db\\DAORegistry should exist in OJS 3.5 LTS'
+        );
+
+        $this->assertTrue(
+            class_exists('PKP\\plugins\\PluginRegistry'),
+            'PKP\\plugins\\PluginRegistry should exist in OJS 3.5 LTS'
+        );
+
+        $this->assertTrue(
+            class_exists('PKP\\facades\\Locale'),
+            'PKP\\facades\\Locale should exist in OJS 3.5 LTS'
         );
 
         $this->assertTrue(
@@ -124,9 +125,8 @@ class OJS35CompatibilityTest extends TestCase
     {
         $this->requireOJSVersion('3.5');
 
-        // Our custom DAO should work
-        DAORegistry::registerDAO('CertificateDAO', new CertificateDAO());
-        $dao = DAORegistry::getDAO('CertificateDAO');
+        \PKP\db\DAORegistry::registerDAO('CertificateDAO', new CertificateDAO());
+        $dao = \PKP\db\DAORegistry::getDAO('CertificateDAO');
 
         $this->assertNotNull($dao);
         $this->assertInstanceOf(CertificateDAO::class, $dao);
@@ -139,6 +139,7 @@ class OJS35CompatibilityTest extends TestCase
     {
         $this->requireOJSVersion('3.5');
 
+        $migrationContent = file_get_contents(BASE_SYS_DIR . '/classes/migration/AcademicCertificateInstallMigration.php');
         $expectedTables = [
             'reviewer_certificates',
             'reviewer_certificate_templates',
@@ -146,26 +147,44 @@ class OJS35CompatibilityTest extends TestCase
         ];
 
         foreach ($expectedTables as $table) {
-            $this->assertNotNull($table, "Table $table should be defined");
+            $this->assertStringContainsString($table, $migrationContent, "Migration should define table $table");
         }
     }
 
     /**
-     * Test hooks compatibility in OJS 3.5
+     * Test hooks compatibility in OJS 3.5 LTS
      */
     public function testHooksCompatibility(): void
     {
         $this->requireOJSVersion('3.5');
 
+        $coreContent = file_get_contents(BASE_SYS_DIR . '/AcademicCertificatePlugin.php');
+        $navContent = file_get_contents(BASE_SYS_DIR . '/classes/services/CertificateNavigationMenuService.php');
+
         $requiredHooks = [
-            'LoadHandler',
-            'TemplateManager::display',
-            'reviewassignmentdao::_updateobject',
+            'LoadHandler' => $coreContent,
+            'TemplateManager::display' => $coreContent,
+            'Mailer::Mailables' => $coreContent,
+            'NavigationMenus::itemTypes' => $navContent,
+            'NavigationMenus::displaySettings' => $navContent,
         ];
 
-        foreach ($requiredHooks as $hook) {
-            $this->assertNotEmpty($hook, "Hook $hook should be defined");
+        foreach ($requiredHooks as $hook => $source) {
+            $this->assertStringContainsString($hook, $source, "Hook $hook should be registered");
         }
+    }
+
+    /**
+     * Test Mailable class compatibility for OJS 3.5 LTS email system
+     */
+    public function testMailableCompatibility(): void
+    {
+        $this->requireOJSVersion('3.5');
+
+        $this->assertTrue(
+            class_exists(AcademicCertificateMailable::class),
+            'AcademicCertificateMailable should be loadable in OJS 3.5 LTS'
+        );
     }
 
     /**
@@ -178,9 +197,8 @@ class OJS35CompatibilityTest extends TestCase
         $templateManager = TemplateManager::getManager();
         $this->assertNotNull($templateManager);
 
-        // Test basic template operations
         $templateManager->assign('testVar', 'testValue');
-        $this->assertTrue(true, 'TemplateManager should work in OJS 3.5');
+        $this->assertTrue(true, 'TemplateManager should work in OJS 3.5 LTS');
     }
 
     /**
@@ -191,14 +209,14 @@ class OJS35CompatibilityTest extends TestCase
         $this->requireOJSVersion('3.5');
 
         $app = Application::get();
-        $this->assertNotNull($app, 'Application should be available in OJS 3.5');
+        $this->assertNotNull($app, 'Application should be available in OJS 3.5 LTS');
 
         $request = $app->getRequest();
-        $this->assertNotNull($request, 'Request should be available in OJS 3.5');
+        $this->assertNotNull($request, 'Request should be available in OJS 3.5 LTS');
     }
 
     /**
-     * Test plugin settings in OJS 3.5
+     * Test plugin settings in OJS 3.5 LTS
      */
     public function testPluginSettings(): void
     {
@@ -206,11 +224,10 @@ class OJS35CompatibilityTest extends TestCase
 
         $contextId = 1;
 
-        // Test setting and getting plugin settings
         $this->plugin->updateSetting($contextId, 'testSetting', 'testValue');
         $value = $this->plugin->getSetting($contextId, 'testSetting');
 
-        $this->assertEquals('testValue', $value, 'Plugin settings should work in OJS 3.5');
+        $this->assertEquals('testValue', $value, 'Plugin settings should work in OJS 3.5 LTS');
     }
 
     /**
@@ -221,26 +238,20 @@ class OJS35CompatibilityTest extends TestCase
         $this->requireOJSVersion('3.5');
 
         $emailTemplateFile = BASE_SYS_DIR . '/emailTemplates.xml';
-
-        if (file_exists($emailTemplateFile)) {
-            $this->assertFileExists($emailTemplateFile);
-            $this->assertFileIsReadable($emailTemplateFile);
-        }
+        $this->assertFileExists($emailTemplateFile);
+        $this->assertFileIsReadable($emailTemplateFile);
     }
 
     /**
-     * Test locale files compatibility
+     * Test locale files compatibility (PO format used by OJS 3.5 LTS)
      */
     public function testLocaleFilesCompatibility(): void
     {
         $this->requireOJSVersion('3.5');
 
         $localeFile = BASE_SYS_DIR . '/locale/en/locale.po';
-
-        if (file_exists($localeFile)) {
-            $this->assertFileExists($localeFile);
-            $this->assertFileIsReadable($localeFile);
-        }
+        $this->assertFileExists($localeFile);
+        $this->assertFileIsReadable($localeFile);
     }
 
     /**
@@ -250,54 +261,47 @@ class OJS35CompatibilityTest extends TestCase
     {
         $this->requireOJSVersion('3.5');
 
-        $migrationFile = BASE_SYS_DIR . '/classes/migration/install/AcademicCertificateInstallMigration.php';
+        $installMigration = BASE_SYS_DIR . '/classes/migration/AcademicCertificateInstallMigration.php';
+        $upgradeMigration = BASE_SYS_DIR . '/classes/migration/AcademicCertificateUpgradeMigration.php';
 
-        if (file_exists($migrationFile)) {
-            $this->assertFileExists($migrationFile);
-            $this->assertFileIsReadable($migrationFile);
-        }
+        $this->assertFileExists($installMigration);
+        $this->assertFileIsReadable($installMigration);
+        $this->assertFileExists($upgradeMigration);
+        $this->assertFileIsReadable($upgradeMigration);
     }
 
     /**
-     * Test TCPDF library compatibility
+     * Test TCPDF library availability in vendor directory
      */
     public function testTCPDFCompatibility(): void
     {
         $this->requireOJSVersion('3.5');
 
-        $tcpdfPath = BASE_SYS_DIR . '/lib/tcpdf/tcpdf.php';
-
-        if (file_exists($tcpdfPath)) {
-            $this->assertFileExists($tcpdfPath);
-            $this->assertFileIsReadable($tcpdfPath);
-        }
+        $tcpdfPath = BASE_SYS_DIR . '/vendor/tecnickcom/tcpdf/tcpdf.php';
+        $this->assertFileExists($tcpdfPath);
+        $this->assertFileIsReadable($tcpdfPath);
     }
 
     /**
-     * Test PHP 8+ compatibility (OJS 3.5 may require PHP 8+)
+     * Test PHP 8.2+ compatibility (required by OJS 3.5 LTS)
      */
-    public function testPHP8Compatibility(): void
+    public function testPHP82PlusCompatibility(): void
     {
         $this->requireOJSVersion('3.5');
 
-        // Check PHP version
-        $phpVersion = PHP_VERSION;
-        $this->assertNotEmpty($phpVersion, 'PHP version should be available');
-
-        // Plugin should work with PHP 8+
-        if (version_compare($phpVersion, '8.0', '>=')) {
-            $this->assertTrue(true, 'Plugin is running on PHP 8+');
-        }
+        $this->assertTrue(
+            version_compare(PHP_VERSION, '8.2.0', '>='),
+            'OJS 3.5 LTS requires PHP 8.2 or higher; running ' . PHP_VERSION
+        );
     }
 
     /**
-     * Test future-proofing features
+     * Test plugin entry methods exist
      */
-    public function testFutureProofingFeatures(): void
+    public function testPluginMethodsExist(): void
     {
         $this->requireOJSVersion('3.5');
 
-        // Ensure plugin uses modern PHP practices
         $this->assertTrue(
             method_exists($this->plugin, 'register'),
             'Plugin should have register method'
@@ -306,6 +310,11 @@ class OJS35CompatibilityTest extends TestCase
         $this->assertTrue(
             method_exists($this->plugin, 'manage'),
             'Plugin should have manage method'
+        );
+
+        $this->assertTrue(
+            method_exists($this->plugin, 'getInstallMigration'),
+            'Plugin should have getInstallMigration method'
         );
     }
 
@@ -316,15 +325,17 @@ class OJS35CompatibilityTest extends TestCase
     {
         $this->requireOJSVersion('3.5');
 
-        // Verify handler routes still work
-        $expectedRoutes = [
-            '/certificate/download/',
-            '/certificate/verify/',
-            '/certificate/preview',
+        $handlerContent = file_get_contents(BASE_SYS_DIR . '/controllers/CertificateHandler.php');
+        $expectedOperations = [
+            'function download(',
+            'function verify(',
+            'function preview(',
+            'function myCertificates(',
+            'function generateBatch(',
         ];
 
-        foreach ($expectedRoutes as $route) {
-            $this->assertNotEmpty($route, "Route $route should be defined");
+        foreach ($expectedOperations as $operation) {
+            $this->assertStringContainsString($operation, $handlerContent, "Handler operation $operation should exist");
         }
     }
 }

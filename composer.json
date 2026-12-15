@@ -11,11 +11,11 @@
         }
     ],
     "require": {
-        "php": ">=7.3",
+        "php": ">=8.2",
         "tecnickcom/tcpdf": "^6.7"
     },
     "require-dev": {
-        "phpunit/phpunit": "^9.5"
+        "phpunit/phpunit": "^10.5 || ^11.0"
     },
     "autoload": {
         "psr-4": {
@@ -30,16 +30,18 @@
     },
     "scripts": {
         "test": "phpunit",
-        "test:unit": "phpunit --testsuite 'Unit Tests'",
-        "test:integration": "phpunit --testsuite 'Integration Tests'",
-        "test:compatibility": "phpunit --testsuite 'Compatibility Tests'",
-        "test:security": "phpunit --testsuite 'Security Tests'",
+        "test:unit": "phpunit --testsuite \"Unit Tests\"",
+        "test:integration": "phpunit --testsuite \"Integration Tests\"",
+        "test:compatibility": "phpunit --testsuite \"Compatibility Tests\"",
+        "test:security": "phpunit --testsuite \"Security Tests\"",
+        "test:locale": "phpunit --testsuite \"Locale Tests\"",
         "test:coverage": "phpunit --coverage-html tests/coverage/html --coverage-text",
         "test:all": [
             "@test:unit",
             "@test:integration",
             "@test:compatibility",
-            "@test:security"
+            "@test:security",
+            "@test:locale"
         ]
     },
     "config": {

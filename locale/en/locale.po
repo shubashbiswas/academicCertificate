@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: \n"
+"Project-Id-Version: academicCertificate 1.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-01-01 00:00+0000\n"
-"PO-Revision-Date: 2024-01-01 00:00+0000\n"
+"POT-Creation-Date: 2026-06-11 00:00+0000\n"
+"PO-Revision-Date: 2026-12-15 16:46+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: en\n"
@@ -11,21 +11,18 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-# Plugin metadata
 msgid "plugins.generic.academicCertificate.displayName"
 msgstr "Academic Certificate Manager for OJS"
 
 msgid "plugins.generic.academicCertificate.description"
 msgstr "Generate and manage PDF academic certificates for reviewers, authors, and editors — acceptance, publication, and editorial documents with public verification."
 
-# Certificate titles
 msgid "plugins.generic.academicCertificate.certificateTitle"
 msgstr "Certificate of Review"
 
 msgid "plugins.generic.academicCertificate.certificateSubject"
 msgstr "Peer Review Certificate"
 
-# Dashboard messages
 msgid "plugins.generic.academicCertificate.certificateAvailable"
 msgstr "Your Certificate is Ready!"
 
@@ -38,7 +35,6 @@ msgstr "Your certificate will be generated automatically when you click the down
 msgid "plugins.generic.academicCertificate.downloadCertificate"
 msgstr "Download Certificate"
 
-# Settings form
 msgid "plugins.generic.academicCertificate.settings.description"
 msgstr "Configure certificate templates, document types, and eligibility rules."
 
@@ -216,7 +212,6 @@ msgstr "File upload failed. Please try again."
 msgid "plugins.generic.academicCertificate.settings.fontUnicodeWarning"
 msgstr "Note: Helvetica, Times New Roman, and Courier support Latin characters only. If your journal uses Cyrillic, Arabic, Chinese, or other non-Latin characters, the plugin will automatically use DejaVu Sans for those text elements."
 
-# Error messages
 msgid "plugins.generic.academicCertificate.error.reviewNotCompleted"
 msgstr "This review has not been completed yet. Certificates are only available for completed reviews."
 
@@ -256,7 +251,6 @@ msgstr "Please enter a valid submission ID."
 msgid "plugins.generic.academicCertificate.error.noAuthorForSubmission"
 msgstr "No author account could be matched for this submission."
 
-# Verification
 msgid "plugins.generic.academicCertificate.verify.title"
 msgstr "Verify Certificate"
 
@@ -290,7 +284,6 @@ msgstr "Journal Name"
 msgid "plugins.generic.academicCertificate.verify.dateIssued"
 msgstr "Date Issued"
 
-# Batch generation
 msgid "plugins.generic.academicCertificate.batch.title"
 msgstr "Batch Certificate Generation"
 
@@ -327,7 +320,6 @@ msgstr "An error occurred while generating certificates. Please try again."
 msgid "plugins.generic.academicCertificate.batch.generated"
 msgstr "{$count} certificate(s) generated successfully"
 
-# Statistics
 msgid "plugins.generic.academicCertificate.statistics.title"
 msgstr "Certificate Statistics"
 
@@ -556,3 +548,113 @@ msgstr "An acceptance certificate already exists for this submission."
 msgid "plugins.generic.academicCertificate.issueAcceptance.error"
 msgstr "Failed to issue acceptance certificate."
 
+msgid "plugins.generic.academicCertificate.error.noContext"
+msgstr "No journal context available. Please ensure you are accessing this from a valid journal."
+
+msgid "plugins.generic.academicCertificate.error.daoNotAvailable"
+msgstr "Database access is currently unavailable. Please contact the system administrator."
+
+msgid "plugins.generic.academicCertificate.email.name"
+msgstr "Reviewer Certificate Notification"
+
+msgid "plugins.generic.academicCertificate.email.description"
+msgstr "Email template sent to reviewers notifying them that their certificate is ready for download."
+
+msgid "plugins.generic.academicCertificate.settings.presetsTitle"
+msgstr "Premade Certificate Templates"
+
+msgid "plugins.generic.academicCertificate.settings.presetsDescription"
+msgstr "Choose a ready-made vector design to apply frames, orientation, typography, and layout in one click — no background image upload required."
+
+msgid "plugins.generic.academicCertificate.settings.applyPresetTexts"
+msgstr "Also fill recommended header, body, and footer wording"
+
+msgid "plugins.generic.academicCertificate.settings.applyPreset"
+msgstr "Apply Template"
+
+msgid "plugins.generic.academicCertificate.settings.presetApplied"
+msgstr "Applied"
+
+msgid "plugins.generic.academicCertificate.preset.classic.name"
+msgstr "Classic"
+
+msgid "plugins.generic.academicCertificate.preset.classic.description"
+msgstr "Navy and gold double-line academic frame with corner brackets."
+
+msgid "plugins.generic.academicCertificate.preset.modern.name"
+msgstr "Modern"
+
+msgid "plugins.generic.academicCertificate.preset.modern.description"
+msgstr "Ice-teal canvas with a solid vertical accent strip and clean lines."
+
+msgid "plugins.generic.academicCertificate.preset.academic.name"
+msgstr "Academic"
+
+msgid "plugins.generic.academicCertificate.preset.academic.description"
+msgstr "Tall crimson and gold university diploma layout."
+
+msgid "plugins.generic.academicCertificate.preset.minimal.name"
+msgstr "Minimal"
+
+msgid "plugins.generic.academicCertificate.preset.minimal.description"
+msgstr "Crisp white monochrome design with subtle hairline borders."
+
+msgid "plugins.generic.academicCertificate.preset.corporate.name"
+msgstr "Corporate"
+
+msgid "plugins.generic.academicCertificate.preset.corporate.description"
+msgstr "Deep blue vertical strip with shaded header and footer bands."
+
+msgid "plugins.generic.academicCertificate.preset.custom.name"
+msgstr "Custom"
+
+msgid "plugins.generic.academicCertificate.preset.custom.description"
+msgstr "Use your own uploaded background image or a plain blank canvas."
+
+msgid "plugins.generic.academicCertificate.settings.tabTemplates"
+msgstr "Templates"
+
+msgid "plugins.generic.academicCertificate.settings.tabDesigner"
+msgstr "Layout Designer"
+
+msgid "plugins.generic.academicCertificate.settings.tabAppearance"
+msgstr "Appearance & Rules"
+
+msgid "plugins.generic.academicCertificate.settings.tabTools"
+msgstr "Tools & Stats"
+
+msgid "plugins.generic.academicCertificate.settings.activeTemplate"
+msgstr "Active"
+
+msgid "plugins.generic.academicCertificate.settings.inspectorTitle"
+msgstr "Template Content & Background"
+
+msgid "plugins.generic.academicCertificate.settings.insertVariableHint"
+msgstr "Click any variable chip to insert it into the body template."
+
+msgid "plugins.generic.academicCertificate.settings.uploadBackgroundHint"
+msgstr "PNG or JPG up to 5 MB (recommended 3508 × 2480 px at 300 DPI)"
+
+msgid "plugins.generic.academicCertificate.settings.presetAppliedToast"
+msgstr "Template applied. Click Save at the bottom to keep changes."
+
+msgid "plugins.generic.academicCertificate.settings.variableInsertedToast"
+msgstr "Inserted into body template"
+
+msgid "plugins.generic.academicCertificate.studio.title"
+msgstr "Certificate Studio"
+
+msgid "plugins.generic.academicCertificate.studio.navLabel"
+msgstr "Certificates"
+
+msgid "plugins.generic.academicCertificate.studio.openStudio"
+msgstr "Open Certificate Studio"
+
+msgid "plugins.generic.academicCertificate.studio.savedSuccess"
+msgstr "Certificate settings saved successfully."
+
+msgid "plugins.generic.academicCertificate.studio.validationError"
+msgstr "Please review the highlighted fields before saving."
+
+msgid "plugins.generic.academicCertificate.studio.backToPlugins"
+msgstr "Plugins"

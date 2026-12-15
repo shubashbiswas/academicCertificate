@@ -13,14 +13,8 @@ jobs:
 
     strategy:
       matrix:
-        php: ['7.3', '7.4', '8.0', '8.1', '8.2']
-        ojs: ['3.3', '3.4', '3.5']
-        exclude:
-          # OJS 3.5 may require PHP 8.0+
-          - ojs: '3.5'
-            php: '7.3'
-          - ojs: '3.5'
-            php: '7.4'
+        php: ['8.2', '8.3', '8.4', '8.5']
+        ojs: ['3.5']
 
     steps:
       - name: Checkout code
@@ -46,12 +40,15 @@ jobs:
           restore-keys: ${{ runner.os }}-composer-
 
       - name: Install Composer dependencies
+        env:
+          COMPOSER_NO_BLOCKING: '1'
+          COMPOSER_NO_SECURITY_BLOCKING: '1'
         run: |
           if [ -f composer.json ]; then
             composer install --no-interaction --prefer-dist --no-progress
           else
             composer init --no-interaction
-            composer require --dev phpunit/phpunit:^9.5 --no-interaction
+            composer require --dev phpunit/phpunit:^11.0 --no-interaction
           fi
 
       - name: Verify PHPUnit installation
@@ -88,6 +85,11 @@ jobs:
           OJS_VERSION: ${{ matrix.ojs }}
         run: vendor/bin/phpunit --testsuite "Security Tests" --testdox
 
+      - name: Run Locale Tests
+        env:
+          OJS_VERSION: ${{ matrix.ojs }}
+        run: vendor/bin/phpunit --testsuite "Locale Tests" --testdox
+
       - name: Run All Tests with Coverage
         env:
           OJS_VERSION: ${{ matrix.ojs }}
@@ -95,7 +97,7 @@ jobs:
           vendor/bin/phpunit --coverage-text --coverage-clover=tests/coverage/clover.xml
 
       - name: Upload Coverage to Codecov
-        if: matrix.php == '8.1' && matrix.ojs == '3.4'
+        if: matrix.php == '8.2' && matrix.ojs == '3.5'
         uses: codecov/codecov-action@v4
         with:
           files: tests/coverage/clover.xml
@@ -124,7 +126,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
+          php-version: '8.2'
           extensions: mbstring, gd
           tools: composer, phpcs, phpstan
 

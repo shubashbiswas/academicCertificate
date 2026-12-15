@@ -30,7 +30,7 @@ $allPassed = true;
 echo "► Running Class Loading Tests...\n";
 echo "─────────────────────────────────────────────────────────────\n";
 
-require_once($pluginDir . '/tests/compatibility/ClassLoadingTest.php');
+require_once($pluginDir . '/tests/Compatibility/ClassLoadingTest.php');
 $classLoadingTest = new \APP\plugins\generic\academicCertificate\tests\compatibility\ClassLoadingTest();
 $result = $classLoadingTest->runAll();
 
@@ -118,24 +118,22 @@ echo "► Validating Namespace Usage...\n";
 echo "─────────────────────────────────────────────────────────────\n";
 
 $namespaceChecks = [
-    'Certificate.php' => [
-        'pattern' => '/class\s+Certificate\s+extends\s+\\\\PKP\\\\core\\\\DataObject/',
-        'description' => 'Certificate extends \\PKP\\core\\DataObject'
+    'classes/Certificate.php' => [
+        'pattern' => '/use\s+PKP\\\\core\\\\DataObject;[\s\S]*class\s+Certificate\s+extends\s+DataObject|class\s+Certificate\s+extends\s+\\\\PKP\\\\core\\\\DataObject/',
+        'description' => 'Certificate extends PKP\\core\\DataObject'
     ],
-    'CertificateDAO.php' => [
-        'pattern' => '/class\s+CertificateDAO\s+extends\s+\\\\PKP\\\\db\\\\DAO/',
-        'description' => 'CertificateDAO extends \\PKP\\db\\DAO'
+    'classes/CertificateDAO.php' => [
+        'pattern' => '/use\s+PKP\\\\db\\\\DAO;[\s\S]*class\s+CertificateDAO\s+extends\s+DAO|class\s+CertificateDAO\s+extends\s+\\\\PKP\\\\db\\\\DAO/',
+        'description' => 'CertificateDAO extends PKP\\db\\DAO'
     ],
     'AcademicCertificatePlugin.php' => [
-        'pattern' => '/class\s+AcademicCertificatePlugin\s+extends\s+\\\\PKP\\\\plugins\\\\GenericPlugin/',
-        'description' => 'Plugin extends \\PKP\\plugins\\GenericPlugin'
+        'pattern' => '/use\s+PKP\\\\plugins\\\\GenericPlugin;[\s\S]*class\s+AcademicCertificatePlugin\s+extends\s+GenericPlugin|class\s+AcademicCertificatePlugin\s+extends\s+\\\\PKP\\\\plugins\\\\GenericPlugin/',
+        'description' => 'Plugin extends PKP\\plugins\\GenericPlugin'
     ]
 ];
 
 foreach ($namespaceChecks as $file => $check) {
-    $filePath = file_exists($pluginDir . '/classes/' . $file) 
-        ? $pluginDir . '/classes/' . $file 
-        : $pluginDir . '/' . $file;
+    $filePath = $pluginDir . '/' . $file;
     
     if (file_exists($filePath)) {
         $content = file_get_contents($filePath);
@@ -185,7 +183,7 @@ echo "► Validating Template Files...\n";
 echo "─────────────────────────────────────────────────────────────\n";
 
 $templateFiles = [
-    'templates/settingsForm.tpl',
+    'templates/certificateSettings.tpl',
     'templates/reviewerDashboard.tpl',
     'templates/verify.tpl'
 ];
@@ -206,7 +204,7 @@ echo "────────────────────────�
 
 $localeFiles = [
     'locale/en/locale.po',
-    'locale/en_US/locale.po'
+    'locale/tr/locale.po'
 ];
 
 $hasLocale = false;
@@ -214,20 +212,6 @@ foreach ($localeFiles as $file) {
     if (file_exists($pluginDir . '/' . $file)) {
         echo "  ✓ Locale found: $file\n";
         $hasLocale = true;
-    }
-}
-
-if (!$hasLocale) {
-    // Try XML locale files (older format)
-    $localeFiles = [
-        'locale/en/locale.xml',
-        'locale/en_US/locale.xml'
-    ];
-    foreach ($localeFiles as $file) {
-        if (file_exists($pluginDir . '/' . $file)) {
-            echo "  ✓ Locale found: $file\n";
-            $hasLocale = true;
-        }
     }
 }
 
@@ -251,9 +235,8 @@ if ($allPassed) {
     echo "with OJS 3.5. All critical checks have passed successfully.\n";
     echo "\n";
     echo "Next Steps:\n";
-    echo "  1. Install the plugin on your OJS 3.5 instance\n";
-    echo "  2. Run manual testing checklist (tests/manual/OJS_3.5_TESTING_CHECKLIST.md)\n";
-    echo "  3. Verify certificate generation in a test environment\n";
+    echo "  1. Enable the plugin in OJS 3.5 LTS (Website Settings -> Plugins)\n";
+    echo "  2. Open Certificate Studio to preview templates and generate a test PDF\n";
     echo "\n";
     exit(0);
 } else {

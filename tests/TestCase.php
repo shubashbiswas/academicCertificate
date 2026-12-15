@@ -74,15 +74,25 @@ abstract class TestCase extends PHPUnitTestCase
         string $lastName = 'Reviewer',
         string $email = 'test@example.com'
     ) {
-        $user = $this->getMockBuilder('stdClass')
-            ->addMethods(['getId', 'getFirstName', 'getLastName', 'getFullName', 'getEmail'])
-            ->getMock();
+        $user = new class($userId, $firstName, $lastName, $email) {
+            private int $id;
+            private string $firstName;
+            private string $lastName;
+            private string $email;
 
-        $user->method('getId')->willReturn($userId);
-        $user->method('getFirstName')->willReturn($firstName);
-        $user->method('getLastName')->willReturn($lastName);
-        $user->method('getFullName')->willReturn($firstName . ' ' . $lastName);
-        $user->method('getEmail')->willReturn($email);
+            public function __construct(int $id, string $firstName, string $lastName, string $email) {
+                $this->id = $id;
+                $this->firstName = $firstName;
+                $this->lastName = $lastName;
+                $this->email = $email;
+            }
+
+            public function getId(): int { return $this->id; }
+            public function getFirstName(): string { return $this->firstName; }
+            public function getLastName(): string { return $this->lastName; }
+            public function getFullName(): string { return $this->firstName . ' ' . $this->lastName; }
+            public function getEmail(): string { return $this->email; }
+        };
 
         $this->mocks['user_' . $userId] = $user;
         return $user;
@@ -99,16 +109,28 @@ abstract class TestCase extends PHPUnitTestCase
     protected function createMockContext(
         int $contextId = 1,
         string $name = 'Test Journal',
-        string $acronym = 'TJ'
+        string $acronym = 'TJ',
+        string $path = 'testjournal'
     ) {
-        $context = $this->getMockBuilder('stdClass')
-            ->addMethods(['getId', 'getName', 'getLocalizedName', 'getAcronym'])
-            ->getMock();
+        $context = new class($contextId, $name, $acronym, $path) {
+            private int $id;
+            private string $name;
+            private string $acronym;
+            private string $path;
 
-        $context->method('getId')->willReturn($contextId);
-        $context->method('getName')->willReturn($name);
-        $context->method('getLocalizedName')->willReturn($name);
-        $context->method('getAcronym')->willReturn($acronym);
+            public function __construct(int $id, string $name, string $acronym, string $path) {
+                $this->id = $id;
+                $this->name = $name;
+                $this->acronym = $acronym;
+                $this->path = $path;
+            }
+
+            public function getId(): int { return $this->id; }
+            public function getName(): string { return $this->name; }
+            public function getLocalizedName(): string { return $this->name; }
+            public function getAcronym(): string { return $this->acronym; }
+            public function getPath(): string { return $this->path; }
+        };
 
         $this->mocks['context_' . $contextId] = $context;
         return $context;
@@ -127,21 +149,27 @@ abstract class TestCase extends PHPUnitTestCase
         string $title = 'Test Manuscript',
         int $contextId = 1
     ) {
-        $submission = $this->getMockBuilder('stdClass')
-            ->addMethods(['getId', 'getLocalizedTitle', 'getCurrentPublication', 'getData'])
-            ->getMock();
+        $publication = $this->createMockPublication($title);
+        $submission = new class($submissionId, $title, $contextId, $publication) {
+            private int $id;
+            private string $title;
+            private int $contextId;
+            private object $publication;
 
-        $submission->method('getId')->willReturn($submissionId);
-        $submission->method('getLocalizedTitle')->willReturn($title);
-        $submission->method('getCurrentPublication')->willReturn(
-            $this->createMockPublication($title)
-        );
-        $submission->method('getData')->willReturnCallback(function ($key) use ($contextId) {
-            if ($key === 'contextId') {
-                return $contextId;
+            public function __construct(int $id, string $title, int $contextId, object $publication) {
+                $this->id = $id;
+                $this->title = $title;
+                $this->contextId = $contextId;
+                $this->publication = $publication;
             }
-            return null;
-        });
+
+            public function getId(): int { return $this->id; }
+            public function getLocalizedTitle(): string { return $this->title; }
+            public function getCurrentPublication(): object { return $this->publication; }
+            public function getData(string $key) {
+                return $key === 'contextId' ? $this->contextId : null;
+            }
+        };
 
         $this->mocks['submission_' . $submissionId] = $submission;
         return $submission;
@@ -155,19 +183,18 @@ abstract class TestCase extends PHPUnitTestCase
      */
     protected function createMockPublication(string $title = 'Test Manuscript')
     {
-        $publication = $this->getMockBuilder('stdClass')
-            ->addMethods(['getLocalizedTitle', 'getData'])
-            ->getMock();
+        return new class($title) {
+            private string $title;
 
-        $publication->method('getLocalizedTitle')->willReturn($title);
-        $publication->method('getData')->willReturnCallback(function ($key) use ($title) {
-            if ($key === 'title') {
-                return $title;
+            public function __construct(string $title) {
+                $this->title = $title;
             }
-            return null;
-        });
 
-        return $publication;
+            public function getLocalizedTitle(): string { return $this->title; }
+            public function getData(string $key) {
+                return $key === 'title' ? $this->title : null;
+            }
+        };
     }
 
     /**
@@ -185,14 +212,25 @@ abstract class TestCase extends PHPUnitTestCase
         int $reviewerId = 1,
         ?string $dateCompleted = null
     ) {
-        $review = $this->getMockBuilder('stdClass')
-            ->addMethods(['getId', 'getSubmissionId', 'getReviewerId', 'getDateCompleted'])
-            ->getMock();
+        $completed = $dateCompleted ?: date('Y-m-d H:i:s');
+        $review = new class($reviewId, $submissionId, $reviewerId, $completed) {
+            private int $id;
+            private int $submissionId;
+            private int $reviewerId;
+            private string $dateCompleted;
 
-        $review->method('getId')->willReturn($reviewId);
-        $review->method('getSubmissionId')->willReturn($submissionId);
-        $review->method('getReviewerId')->willReturn($reviewerId);
-        $review->method('getDateCompleted')->willReturn($dateCompleted ?: date('Y-m-d H:i:s'));
+            public function __construct(int $id, int $submissionId, int $reviewerId, string $dateCompleted) {
+                $this->id = $id;
+                $this->submissionId = $submissionId;
+                $this->reviewerId = $reviewerId;
+                $this->dateCompleted = $dateCompleted;
+            }
+
+            public function getId(): int { return $this->id; }
+            public function getSubmissionId(): int { return $this->submissionId; }
+            public function getReviewerId(): int { return $this->reviewerId; }
+            public function getDateCompleted(): string { return $this->dateCompleted; }
+        };
 
         $this->mocks['review_' . $reviewId] = $review;
         return $review;
@@ -264,19 +302,19 @@ abstract class TestCase extends PHPUnitTestCase
      */
     protected function getOJSVersion(): string
     {
-        return defined('OJS_VERSION') ? OJS_VERSION : '3.4';
+        return defined('OJS_VERSION') ? OJS_VERSION : '3.5';
     }
 
     /**
      * Check if current OJS version matches
      *
-     * @param string $version Version to check (e.g., '3.3', '3.4', '3.5')
+     * @param string $version Version to check (e.g., '3.5')
      * @return bool
      */
     protected function isOJSVersion(string $version): bool
     {
         return version_compare($this->getOJSVersion(), $version, '>=') &&
-               version_compare($this->getOJSVersion(), (float)$version + 0.1, '<');
+               version_compare($this->getOJSVersion(), sprintf('%.1f', (float)$version + 0.1), '<');
     }
 
     /**

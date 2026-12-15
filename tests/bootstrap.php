@@ -21,8 +21,8 @@ define('TESTS_DIR', __DIR__);
 define('FIXTURES_DIR', TESTS_DIR . '/fixtures');
 define('MOCKS_DIR', TESTS_DIR . '/mocks');
 
-// Auto-detect OJS version from environment or use default
-$ojsVersion = getenv('OJS_VERSION') ?: '3.4';
+// Auto-detect OJS version from environment or use default (OJS 3.5 LTS)
+$ojsVersion = getenv('OJS_VERSION') ?: '3.5';
 define('OJS_VERSION', $ojsVersion);
 
 // Mock OJS installation path (can be overridden by environment variable)
