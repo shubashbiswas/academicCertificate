@@ -5,6 +5,30 @@ All notable changes to **Academic Certificate Manager for OJS** (plugin folder: 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-16
+
+### Added
+
+- **Editorial service certificates (`editor`)**: `EditorEligibilityService`, `CertificateRecordService::createEditorCertificate()`, Studio Tools issuance UI (`issueEditor` verb), and PDF rendering (`CertificateHandler::downloadCertificate()`).
+- **Issued Certificates Registry & Revocation (Tools & Stats)**: Filterable/searchable journal certificate registry with **Download**, **Send/Resend Email**, **Revoke / Reinstate**, and **Export CSV** (`exportCertificatesCsv` with formula-injection protection).
+- **Certificate Studio overlays & UX**: Uploadable **Signature** and **Journal Seal / Logo** image blocks (`signatureImage`, `sealImage`), draggable **QR Code** block in `CertificateLayout`, center-snap alignment guide, and **Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`).
+- **Redesigned premade templates**: Upgraded all 5 presets (`classic`, `modern`, `academic`, `minimal`, `corporate`) with archival palettes, TCPDF vector seals/crests/ribbons, Studio SVG previews, and synchronized live canvas overlays.
+- **Rich scholarly metadata, URLs, & conditional blocks**: Added `{{$affiliation}}`, `{{$country}}`, `{{$orcid}}`, `{{$orcidUrl}}`, `{{$journalIssn}}`, `{{$journalUrl}}`, `{{$publisher}}`, `{{$sectionName}}`, `{{$doi}}`, `{{$doiUrl}}`, `{{$articleUrl}}`, `{{$issueDetails}}`, `{{$pages}}`, `{{$reviewRound}}`, `{{$reviewCount}}`, and `{{$verifyUrl}}` with `{{?var}}...{{/var}}` optional rendering.
+- **Clickable verification links everywhere**: Visible clickable verification links and clickable QR codes in generated PDFs, **Verify Certificate** button on Reviewer Dashboard, `{$verifyUrl}` in notification emails, and **Verify** links in Studio Registry.
+- **My Certificates bulk & portfolio tools**: **Download All (ZIP)** (`downloadAllZip`), **Annual Consolidated Peer Review Certificate** (`downloadAnnualSummary`), and **Add to LinkedIn** profile deep links.
+
+### Fixed
+
+- **Multi-journal context isolation**: `isEligibleForCertificate()` now joins `submissions` on `context_id` so reviews in other journals do not count toward eligibility.
+- **Batch reviewer certificate generation**: Replaced raw `mysqli` inserts in `generateBatch` with `CertificateDAO` + `CertificateRecordService::createReviewerCertificate()` so `user_id`, `certificate_type`, `certificate_number`, and `status` are populated consistently, plus optional email notification.
+- **OJS 3.5 review completion & email notifications**: Hooked `ReviewAssignment::edit` (`handleReviewAssignmentEdit`), introduced `CertificateNotificationService` (recording `notification_sent_at`), and updated `emailTemplates.xml` to `locale="en"`.
+- **Verification & listing edge cases**: `verify.tpl` now shows a distinct **Revoked** notice alongside certificate number, type, recipient, and optional title; `MyCertificateListService::getEditorItems()` uses `LEFT JOIN submissions` so general journal editorial certificates (`submission_id = 0`) list properly.
+
+### Changed
+
+- Cleaned up unused Playwright E2E scaffolding, `exclusions.txt`, `phpcs.xml`, `phpstan.neon`, and local PHPUnit cache/log artifacts.
+- Synced 264 translation keys across all 31 OJS 3.5 `.po` locale files.
+
 ## [1.8.0] - 2026-06-11
 
 ### Added — Holistence Publication release
