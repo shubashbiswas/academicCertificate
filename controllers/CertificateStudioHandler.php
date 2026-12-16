@@ -156,6 +156,11 @@ class CertificateStudioHandler extends Handler {
         $pluginUrl = $request->getBaseUrl() . '/' . str_replace('\\', '/', $plugin->getPluginPath());
 
         $templateMgr->addStyleSheet(
+            'acmTailwind',
+            $pluginUrl . '/css/acm-tailwind.css',
+            array('contexts' => array('backend'))
+        );
+        $templateMgr->addStyleSheet(
             'acmCertificateDesigner',
             $pluginUrl . '/css/certificateDesigner.css',
             array('contexts' => array('backend'))

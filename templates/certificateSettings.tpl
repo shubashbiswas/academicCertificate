@@ -7,6 +7,7 @@
  * Modern studio settings UI for Academic Certificate Manager (OJS 3.5 LTS)
  *}
 {if !$isStandaloneStudio}
+	<link rel="stylesheet" href="{$pluginUrl|escape}/css/acm-tailwind.css" />
 	<link rel="stylesheet" href="{$pluginUrl|escape}/css/certificateDesigner.css" />
 	<script src="{$pluginUrl|escape}/js/certificateDesigner.js"></script>
 {/if}
@@ -557,7 +558,7 @@
 						{/fbvFormSection}
 					</section>
 
-					<div style="display:flex; flex-direction:column; gap:1.125rem; min-inline-size:0;">
+					<div class="acm:flex acm:min-w-0 acm:flex-col acm:gap-4.5">
 						<section class="acm-card acm-checkbox-group" id="certificateTypes">
 							<div class="acm-card-header">
 								<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.settings.certificateTypes"}</h3>
@@ -692,7 +693,7 @@
 					</div>
 
 					<form id="batchGenerateForm">
-						<label for="batchReviewers" style="display:block; font-size:0.8125rem; font-weight:600; margin-bottom:0.4rem;">
+						<label for="batchReviewers" class="acm:mb-1.5 acm:block acm:text-xs acm:font-semibold acm:text-slate-700">
 							{translate key="plugins.generic.academicCertificate.batch.selectReviewers"}
 						</label>
 						<select id="batchReviewers" name="reviewerIds[]" multiple size="8" class="acm-select-multi">
@@ -704,7 +705,7 @@
 								<option disabled>{translate key="plugins.generic.academicCertificate.batch.noEligibleReviewers"}</option>
 							{/if}
 						</select>
-						<p class="description" style="margin:0.4rem 0 0.85rem;">{translate key="plugins.generic.academicCertificate.batch.selectMultipleHint"}</p>
+						<p class="description acm:mt-1.5 acm:mb-3">{translate key="plugins.generic.academicCertificate.batch.selectMultipleHint"}</p>
 
 						<label class="acm-notify-check">
 							<input type="checkbox" id="batchNotify" value="1" />
@@ -733,7 +734,7 @@
 						</div>
 					</div>
 
-					<label for="issueAcceptanceSubmissionId" style="display:block; font-size:0.8125rem; font-weight:600;">
+					<label for="issueAcceptanceSubmissionId" class="acm:block acm:text-xs acm:font-semibold acm:text-slate-700">
 						{translate key="plugins.generic.academicCertificate.issueAcceptance.submissionId"}
 					</label>
 					<div class="acm-inline-input-row">
@@ -762,7 +763,7 @@
 						</div>
 					</div>
 
-					<label for="issueEditorUserId" style="display:block; font-size:0.8125rem; font-weight:600; margin-bottom:0.35rem;">
+					<label for="issueEditorUserId" class="acm:mb-1.5 acm:block acm:text-xs acm:font-semibold acm:text-slate-700">
 						{translate key="plugins.generic.academicCertificate.issueEditor.selectEditor"}
 					</label>
 					<select id="issueEditorUserId" class="acm-select-input">
@@ -783,7 +784,7 @@
 						{translate key="plugins.generic.academicCertificate.tools.sendEmailNotification"}
 					</label>
 
-					<div class="acm-inline-actions" style="margin-top:0.75rem;">
+					<div class="acm-inline-actions acm:mt-3">
 						<button type="button" id="issueEditorBtn" class="acm-btn acm-btn-primary">
 							{translate key="plugins.generic.academicCertificate.issueEditor.issue"}
 						</button>
@@ -796,10 +797,10 @@
 			</div>
 
 			{* Issued Certificates Registry *}
-			<section class="acm-card" id="acmRegistryCard" style="margin-top:1.125rem;">
+			<section class="acm-card acm:mt-4.5" id="acmRegistryCard">
 				<div class="acm-card-header">
 					<div>
-						<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.registry.title"}</h3>
+						<h3 id="acmRegistryHeading" class="acm-card-title">{translate key="plugins.generic.academicCertificate.registry.title"}</h3>
 						<p class="acm-card-desc">{translate key="plugins.generic.academicCertificate.registry.description"}</p>
 					</div>
 					<a href="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="exportCertificatesCsv"}" id="acmExportCsvBtn" class="acm-btn acm-btn-secondary">
@@ -826,7 +827,7 @@
 					</button>
 				</div>
 
-				<div class="acm-registry-table-wrap">
+				<div class="acm-registry-table-wrap" tabindex="0" role="region" aria-labelledby="acmRegistryHeading">
 					<table class="acm-registry-table">
 						<thead>
 							<tr>

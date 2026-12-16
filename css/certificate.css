@@ -491,3 +491,45 @@
 .certificate-linkedin-link:hover {
     background: #eef5fc;
 }
+
+.acm-mycert-table-wrap {
+    container-type: inline-size;
+    max-block-size: min(640px, 75vh);
+}
+
+@container (width < 680px) {
+    .acm-mycert-table,
+    .acm-mycert-table thead,
+    .acm-mycert-table tbody,
+    .acm-mycert-table tr,
+    .acm-mycert-table th,
+    .acm-mycert-table td {
+        display: block;
+    }
+
+    .acm-mycert-table thead {
+        display: none;
+    }
+
+    .acm-mycert-table tbody tr {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .acm-mycert-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.4rem 0;
+        border: 0;
+    }
+
+    .acm-mycert-table td::before {
+        content: attr(data-label) ": ";
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #64748b;
+        flex-shrink: 0;
+    }
+}

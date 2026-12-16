@@ -977,6 +977,11 @@ class AcademicCertificatePlugin extends GenericPlugin {
         }
 
         $templateMgr = $params[0];
+        $templateMgr->addStyleSheet(
+            'acmTailwindCSS',
+            $request->getBaseUrl() . '/' . str_replace('\\', '/', $this->getPluginPath()) . '/css/acm-tailwind.css',
+            array('contexts' => array('frontend', 'backend'))
+        );
         $linkHtml = $templateMgr->fetch($this->getTemplateResource('profileMyCertificates.tpl'));
 
         if (isset($params[2]) && is_string($params[2])) {
@@ -1465,9 +1470,15 @@ class AcademicCertificatePlugin extends GenericPlugin {
             array('contexts' => 'frontend')
         );
 
+        $pluginBaseUrl = $request->getBaseUrl() . '/' . str_replace('\\', '/', $this->getPluginPath());
+        $templateMgr->addStyleSheet(
+            'acmTailwindCSS',
+            $pluginBaseUrl . '/css/acm-tailwind.css',
+            array('contexts' => array('frontend', 'backend'))
+        );
         $templateMgr->addStyleSheet(
             'academicCertificateCSS',
-            $request->getBaseUrl() . '/' . $this->getPluginPath() . '/css/certificate.css',
+            $pluginBaseUrl . '/css/certificate.css',
             array('contexts' => 'frontend')
         );
     }

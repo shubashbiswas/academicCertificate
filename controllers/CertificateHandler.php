@@ -476,6 +476,15 @@ class CertificateHandler extends Handler {
             }
         }
 
+        $plugin = $this->getPlugin();
+        if ($plugin) {
+            $templateMgr->addStyleSheet(
+                'acmTailwindCSS',
+                $request->getBaseUrl() . '/' . str_replace('\\', '/', $plugin->getPluginPath()) . '/css/acm-tailwind.css',
+                array('contexts' => 'frontend')
+            );
+        }
+
         // Display verification page
         $this->displayPluginTemplate($templateMgr, 'verify.tpl');
     }
@@ -557,9 +566,15 @@ class CertificateHandler extends Handler {
                 __('plugins.generic.academicCertificate.certificateType.editor'),
         ));
 
+        $pluginBaseUrl = $request->getBaseUrl() . '/' . str_replace('\\', '/', $plugin->getPluginPath());
+        $templateMgr->addStyleSheet(
+            'acmTailwindCSS',
+            $pluginBaseUrl . '/css/acm-tailwind.css',
+            array('contexts' => 'frontend')
+        );
         $templateMgr->addStyleSheet(
             'academicCertificateCSS',
-            $request->getBaseUrl() . '/' . $plugin->getPluginPath() . '/css/certificate.css',
+            $pluginBaseUrl . '/css/certificate.css',
             array('contexts' => 'frontend')
         );
         $this->displayPluginTemplate($templateMgr, 'myCertificates.tpl');

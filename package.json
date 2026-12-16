@@ -1,0 +1,13 @@
+{
+  "name": "academic-certificate-ojs",
+  "private": true,
+  "description": "Academic Certificate Manager for OJS 3.5 LTS — Tailwind CSS build",
+  "scripts": {
+    "build:css": "tailwindcss -i ./css/src/tailwind.css -o ./css/acm-tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./css/src/tailwind.css -o ./css/acm-tailwind.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

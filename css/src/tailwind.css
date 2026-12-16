@@ -1,0 +1,6 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(acm);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(acm);
+
+@source "../../templates";
+@source "../../js";

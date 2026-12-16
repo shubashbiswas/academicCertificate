@@ -29,6 +29,10 @@ run-tests.sh
 # Local OJS test environments
 /ojs-test/
 
+# Node.js / Tailwind CSS build
+node_modules/
+package-lock.json
+
 # Debug artifacts
 ojs33-login-debug.png
 
