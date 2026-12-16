@@ -351,9 +351,15 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
      * @return object|null
      */
     private function getDao() {
-        if (class_exists('PKP\db\DAORegistry')) {
-            return \PKP\db\DAORegistry::getDAO('UserDAO');
+        $daoFile = dirname(__DIR__) . '/CertificateDAO.php';
+        if (file_exists($daoFile)) {
+            require_once($daoFile);
+            $registered = \APP\plugins\generic\academicCertificate\classes\CertificateDAO::getRegistered();
+            if ($registered) {
+                return $registered;
+            }
+            return new \APP\plugins\generic\academicCertificate\classes\CertificateDAO();
         }
-        return \DAORegistry::getDAO('UserDAO');
+        return null;
     }
 }

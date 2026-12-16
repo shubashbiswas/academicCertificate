@@ -154,4 +154,38 @@ class ExtendedFeaturesTest extends TestCase
         $this->assertEquals('Vol. 4 (2026)', $replace->invoke($generator, $nested, ['issueDetails' => 'Vol. 4 (2026)', 'pages' => '']));
         $this->assertEquals('Vol. 4 (2026), pp. 10-20', $replace->invoke($generator, $nested, ['issueDetails' => 'Vol. 4 (2026)', 'pages' => '10-20']));
     }
+
+    public function testNormalizePluginRegistryWorksViaHookCallWithoutReferenceWarning(): void
+    {
+        require_once BASE_SYS_DIR . '/AcademicCertificatePlugin.php';
+        $plugin = new \APP\plugins\generic\academicCertificate\AcademicCertificatePlugin();
+
+        $pluginsMap = [];
+        $args = [&$pluginsMap];
+        $result = call_user_func_array(
+            [$plugin, 'normalizePluginRegistry'],
+            ['PluginRegistry::categoryLoaded::generic', $args]
+        );
+
+        $this->assertFalse($result);
+        $this->assertSame($plugin, $pluginsMap['academiccertificateplugin']);
+        $this->assertSame($plugin, $pluginsMap['reviewercertificateplugin']);
+    }
+
+    public function testEnsureSchemaAndMigrationsDoNotReferenceRemovedUserDao(): void
+    {
+        $files = [
+            BASE_SYS_DIR . '/AcademicCertificatePlugin.php',
+            BASE_SYS_DIR . '/classes/migration/AcademicCertificateInstallMigration.php',
+            BASE_SYS_DIR . '/classes/migration/AcademicCertificateUpgradeMigration.php',
+        ];
+        foreach ($files as $file) {
+            $contents = file_get_contents($file);
+            $this->assertStringNotContainsString(
+                "getDAO('UserDAO')",
+                $contents,
+                basename($file) . ' must not call removed OJS 3.5 UserDAO'
+            );
+        }
+    }
 }

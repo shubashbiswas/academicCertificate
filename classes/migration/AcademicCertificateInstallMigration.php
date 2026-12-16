@@ -129,9 +129,7 @@ class AcademicCertificateInstallMigration extends AcademicCertificateInstallMigr
      * @return void
      */
     private function upWithRawSQL(): void {
-        // Get database connection via a core DAO (UserDAO is always available)
-        // Don't use CertificateDAO as it might not be registered yet during installation
-        $dao = \DAORegistry::getDAO('UserDAO');
+        $dao = $this->getMigrationDao();
 
         if (!$dao) {
             throw new \Exception('Cannot get database connection for migration');
@@ -240,13 +238,28 @@ class AcademicCertificateInstallMigration extends AcademicCertificateInstallMigr
      * @return void
      */
     private function downWithRawSQL(): void {
-        // Use core DAO for database access
-        $dao = \DAORegistry::getDAO('UserDAO');
+        $dao = $this->getMigrationDao();
 
         if ($dao) {
             $dao->update("DROP TABLE IF EXISTS reviewer_certificate_settings");
             $dao->update("DROP TABLE IF EXISTS reviewer_certificates");
             $dao->update("DROP TABLE IF EXISTS reviewer_certificate_templates");
         }
+    }
+
+    /**
+     * @return object|null
+     */
+    private function getMigrationDao() {
+        $daoFile = dirname(__DIR__) . '/CertificateDAO.php';
+        if (file_exists($daoFile)) {
+            require_once($daoFile);
+            $registered = \APP\plugins\generic\academicCertificate\classes\CertificateDAO::getRegistered();
+            if ($registered) {
+                return $registered;
+            }
+            return new \APP\plugins\generic\academicCertificate\classes\CertificateDAO();
+        }
+        return null;
     }
 }

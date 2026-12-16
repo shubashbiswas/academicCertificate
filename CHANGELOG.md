@@ -5,6 +5,17 @@ All notable changes to **Academic Certificate Manager for OJS** (plugin folder: 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.1] - 2026-12-16
+
+### Added
+
+- **Tailwind CSS v4 UI styling**: Added `css/acm-tailwind.css` (`css/src/tailwind.css` + `package.json`) and redesigned `verify.tpl`, `myCertificates.tpl`, `reviewerDashboard.tpl`, `profileMyCertificates.tpl`, and `certificateSettings.tpl`.
+
+### Fixed
+
+- **OJS 3.5 `Hook::call()` pass-by-reference warning**: Updated `AcademicCertificatePlugin::normalizePluginRegistry()` to accept `$args` by value and unpack `$plugins =& $args[0]`, and updated `registerPluginRegistryHooks()` to prefer `Hook::add()` in OJS 3.5 LTS.
+- **Removed `UserDAO` in schema checks & migrations**: Replaced `DAORegistry::getDAO('UserDAO')` with `Illuminate\Support\Facades\Schema` checks and `CertificateDAO` fallback in `AcademicCertificatePlugin::ensurePluginSchema()`, `AcademicCertificateInstallMigration`, and `AcademicCertificateUpgradeMigration`.
+
 ## [1.9.0] - 2026-12-16
 
 ### Added

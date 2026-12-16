@@ -3,9 +3,9 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![OJS](https://img.shields.io/badge/OJS-3.5%20LTS-green.svg)](https://pkp.sfu.ca/ojs/)
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777BB4.svg)](https://www.php.net/)
-[![Version](https://img.shields.io/badge/version-1.9.0.0-orange.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.9.1.0-orange.svg)](CHANGELOG.md)
 
-**Version:** 1.9.0.0 · **Plugin Directory:** `academicCertificate` · **Target Platform:** Open Journal Systems 3.5 LTS
+**Version:** 1.9.1.0 · **Plugin Directory:** `academicCertificate` · **Target Platform:** Open Journal Systems 3.5 LTS
 
 ---
 
@@ -196,7 +196,7 @@ vendor/bin/phpunit
 php tests/scripts/validate_ojs35_compatibility.php
 
 # Build OJS 3.5 LTS distribution archive
-./release.sh 1.9.0
+./release.sh 1.9.1
 ```
 
 See [tests/README.md](tests/README.md) and [AGENTS.md](AGENTS.md) for detailed test and architecture documentation.
@@ -214,5 +214,5 @@ See [tests/README.md](tests/README.md) and [AGENTS.md](AGENTS.md) for detailed t
 ## License & Credits
 
 - **License:** GNU General Public License v3.0 ([LICENSE](LICENSE))
-- **Academic Certificate Manager (v1.9.0):** Cumali Yaşar, Mehmet Sahin — [Holistence Publication](https://holistence.com/)
+- **Academic Certificate Manager (v1.9.1):** Cumali Yaşar, Mehmet Sahin — [Holistence Publication](https://holistence.com/)
 - **Original Reviewer Certificate Plugin (≤ v1.7.0):** Serhiy O. Semerikov

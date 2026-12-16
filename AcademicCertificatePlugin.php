@@ -101,12 +101,17 @@ class AcademicCertificatePlugin extends GenericPlugin {
         $loadCategoryHook = array($this, 'filterLegacyPluginFolders');
         $categoryLoadedHook = array($this, 'normalizePluginRegistry');
 
-        if (class_exists('HookRegistry', false)) {
+        if (class_exists('PKP\plugins\Hook')) {
+            if (method_exists('PKP\plugins\Hook', 'add')) {
+                Hook::add('PluginRegistry::loadCategory', $loadCategoryHook);
+                Hook::add('PluginRegistry::categoryLoaded::generic', $categoryLoadedHook);
+            } else {
+                Hook::register('PluginRegistry::loadCategory', $loadCategoryHook);
+                Hook::register('PluginRegistry::categoryLoaded::generic', $categoryLoadedHook);
+            }
+        } elseif (class_exists('HookRegistry', false)) {
             \HookRegistry::register('PluginRegistry::loadCategory', $loadCategoryHook);
             \HookRegistry::register('PluginRegistry::categoryLoaded::generic', $categoryLoadedHook);
-        } elseif (class_exists('PKP\plugins\Hook')) {
-            Hook::register('PluginRegistry::loadCategory', $loadCategoryHook);
-            Hook::register('PluginRegistry::categoryLoaded::generic', $categoryLoadedHook);
         }
     }
 
@@ -132,20 +137,26 @@ class AcademicCertificatePlugin extends GenericPlugin {
 
     /**
      * @param string $hookName
-     * @param array $plugins
+     * @param array $args Hook arguments wrapping [&$plugins]
      * @return bool
      */
-    public function normalizePluginRegistry($hookName, &$plugins) {
-        foreach ($plugins as $name => $plugin) {
-            if (!is_object($plugin) || !method_exists($plugin, 'getPluginPath')) {
-                continue;
-            }
-            if ($this->isLegacyCertificatePluginPath($plugin->getPluginPath())) {
-                unset($plugins[$name]);
-            }
+    public function normalizePluginRegistry($hookName, $args = array()) {
+        $plugins =& $this->getPluginRegistryMap('generic');
+        if (is_array($args) && isset($args[0]) && is_array($args[0])) {
+            $plugins =& $args[0];
         }
-        $plugins['academiccertificateplugin'] = $this;
-        $plugins['reviewercertificateplugin'] = $this;
+        if (is_array($plugins)) {
+            foreach ($plugins as $name => $plugin) {
+                if (!is_object($plugin) || !method_exists($plugin, 'getPluginPath')) {
+                    continue;
+                }
+                if ($this->isLegacyCertificatePluginPath($plugin->getPluginPath())) {
+                    unset($plugins[$name]);
+                }
+            }
+            $plugins['academiccertificateplugin'] = $this;
+            $plugins['reviewercertificateplugin'] = $this;
+        }
         return false;
     }
 
@@ -1523,32 +1534,53 @@ class AcademicCertificatePlugin extends GenericPlugin {
         }
     }
 
+    /** @var bool Prevent redundant schema checks within the same request */
+    private static $schemaEnsured = false;
+
     /**
      * Ensure plugin database tables exist (manual enable on existing OJS installs).
      */
     public function ensurePluginSchema() {
+        if (self::$schemaEnsured) {
+            return;
+        }
+        self::$schemaEnsured = true;
+
         try {
-            if (class_exists('PKP\db\DAORegistry')) {
-                $userDao = DAORegistry::getDAO('UserDAO');
-            } else {
-                $userDao = \DAORegistry::getDAO('UserDAO');
+            if (class_exists('Illuminate\Support\Facades\Schema')) {
+                try {
+                    $schema = \Illuminate\Support\Facades\Schema::class;
+                    if ($schema::hasTable('reviewer_certificates')) {
+                        if (!$schema::hasColumn('reviewer_certificates', 'notification_sent_at')) {
+                            $this->runUpgradeMigration();
+                        }
+                        return;
+                    }
+                    $migration = $this->getInstallMigration();
+                    if ($migration) {
+                        $migration->up();
+                        error_log('AcademicCertificate: Database tables created via ensurePluginSchema()');
+                    }
+                    $this->runUpgradeMigration();
+                    return;
+                } catch (\Throwable $schemaErr) {
+                    // Laravel Schema may not be bootstrapped in mocked test environments; fall back to CertificateDAO
+                }
             }
-            if (!$userDao) {
+
+            $dao = $this->getCertificateDao();
+            if (!$dao) {
                 return;
             }
 
-            $result = $userDao->retrieve(
+            $result = $dao->retrieve(
                 "SELECT COUNT(*) AS cnt FROM information_schema.tables
                  WHERE table_schema = DATABASE() AND table_name = 'reviewer_certificates'"
             );
             $row = $result ? $result->current() : null;
             $cnt = 0;
             if ($row) {
-                if (is_array($row)) {
-                    $cnt = (int) ($row['cnt'] ?? 0);
-                } else {
-                    $cnt = (int) ($row->cnt ?? 0);
-                }
+                $cnt = is_array($row) ? (int) ($row['cnt'] ?? 0) : (int) ($row->cnt ?? 0);
             }
             if ($cnt > 0) {
                 $this->runUpgradeMigration();

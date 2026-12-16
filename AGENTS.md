@@ -4,7 +4,7 @@ description: Workspace rules and OJS 3.5 LTS constraints for Academic Certificat
 
 # Academic Certificate Manager for OJS (OJS 3.5 LTS)
 
-This repository is the **Academic Certificate Manager for OJS** (`academicCertificate` v1.9.0.0) generic plugin targeting **Open Journal Systems 3.5 LTS (`3.5.0.x`)** and **PHP 8.2+**.
+This repository is the **Academic Certificate Manager for OJS** (`academicCertificate` v1.9.1.0) generic plugin targeting **Open Journal Systems 3.5 LTS (`3.5.0.x`)** and **PHP 8.2+**.
 
 ## Architecture & Namespace
 
