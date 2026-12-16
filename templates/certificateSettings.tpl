@@ -11,9 +11,17 @@
 	<script src="{$pluginUrl|escape}/js/certificateDesigner.js"></script>
 {/if}
 <input type="hidden" id="acmDefaultBgUrl" value="{$defaultBackgroundPreviewUrl|escape}" />
+<input type="hidden" id="acmSignatureUrl" value="{$signaturePreviewUrl|escape}" />
+<input type="hidden" id="acmSealUrl" value="{$sealPreviewUrl|escape}" />
 <div id="acmSettingsUrls"
 	data-batch-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="generateBatch" escape=false}"
 	data-acceptance-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="issueAcceptance" escape=false}"
+	data-editor-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="issueEditor" escape=false}"
+	data-list-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="listCertificates" escape=false}"
+	data-revoke-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="revokeCertificate" escape=false}"
+	data-reinstate-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="reinstateCertificate" escape=false}"
+	data-notify-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="sendNotification" escape=false}"
+	data-export-url="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="exportCertificatesCsv" escape=false}"
 	hidden></div>
 <div id="acmSettingsI18n" hidden>
 	<span class="acm-i18n-apply">{translate key="plugins.generic.academicCertificate.settings.applyPreset"}</span>
@@ -24,6 +32,15 @@
 	<span class="acm-i18n-invalid-sub">{translate key="plugins.generic.academicCertificate.error.invalidSubmissionId"}</span>
 	<span class="acm-i18n-acceptance-ok">{translate key="plugins.generic.academicCertificate.issueAcceptance.success"}</span>
 	<span class="acm-i18n-acceptance-error">{translate key="plugins.generic.academicCertificate.issueAcceptance.error"}</span>
+	<span class="acm-i18n-editor-ok">{translate key="plugins.generic.academicCertificate.issueEditor.success"}</span>
+	<span class="acm-i18n-editor-error">{translate key="plugins.generic.academicCertificate.issueEditor.error"}</span>
+	<span class="acm-i18n-editor-empty">{translate key="plugins.generic.academicCertificate.issueEditor.noSelection"}</span>
+	<span class="acm-i18n-revoke">{translate key="plugins.generic.academicCertificate.registry.revoke"}</span>
+	<span class="acm-i18n-reinstate">{translate key="plugins.generic.academicCertificate.registry.reinstate"}</span>
+	<span class="acm-i18n-notify">{translate key="plugins.generic.academicCertificate.registry.sendEmail"}</span>
+	<span class="acm-i18n-download">{translate key="plugins.generic.academicCertificate.downloadCertificate"}</span>
+	<span class="acm-i18n-verify">{translate key="plugins.generic.academicCertificate.myCertificates.verifyLink"}</span>
+	<span class="acm-i18n-no-records">{translate key="plugins.generic.academicCertificate.registry.empty"}</span>
 </div>
 
 <div id="acm-settings-shell" data-standalone="{if $isStandaloneStudio}true{else}false{/if}">
@@ -161,67 +178,92 @@
 
 									{if $presetId == 'classic'}
 										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
-											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#1b365d" stroke-width="4" />
-											<rect x="8" y="8" width="164" height="112" fill="none" stroke="#c59b27" stroke-width="1.4" />
-											<path d="M13 22V13h9M167 22V13h-9M13 106v9h9M167 106v9h-9" fill="none" stroke="#c59b27" stroke-width="2" />
-											<text x="90" y="34" text-anchor="middle" fill="#1b365d" font-family="Georgia, serif" font-size="11" font-weight="bold" letter-spacing="1">CERTIFICATE</text>
-											<line x1="62" y1="41" x2="118" y2="41" stroke="#c59b27" stroke-width="1.2" />
-											<rect x="42" y="52" width="96" height="4" rx="2" fill="#cbd5e1" />
-											<rect x="52" y="61" width="76" height="3.5" rx="1.7" fill="#cbd5e1" />
-											<rect x="60" y="69" width="60" height="3.5" rx="1.7" fill="#e2e8f0" />
-											<circle cx="90" cy="95" r="9" fill="#fef3c7" stroke="#c59b27" stroke-width="1.5" />
-											<line x1="28" y1="100" x2="64" y2="100" stroke="#94a3b8" stroke-width="1.2" />
-											<line x1="116" y1="100" x2="152" y2="100" stroke="#94a3b8" stroke-width="1.2" />
-											<rect x="150" y="96" width="14" height="14" fill="#e2e8f0" stroke="#475569" stroke-width="1" />
+											<rect x="2" y="2" width="176" height="124" rx="2" fill="#fdfbf5" stroke="#182e52" stroke-width="4" />
+											<rect x="7.5" y="7.5" width="165" height="113" fill="none" stroke="#b88e38" stroke-width="1.2" />
+											<rect x="10.5" y="10.5" width="159" height="107" fill="none" stroke="#182e52" stroke-width="0.6" />
+											<path d="M14 23V14h9M166 23V14h-9M14 105v9h9M166 105v9h-9" fill="none" stroke="#b88e38" stroke-width="1.8" />
+											<polygon points="14,12 16,14 14,16 12,14" fill="#b88e38" />
+											<polygon points="166,12 168,14 166,16 164,14" fill="#b88e38" />
+											<polygon points="14,112 16,114 14,116 12,114" fill="#b88e38" />
+											<polygon points="166,112 168,114 166,116 164,114" fill="#b88e38" />
+											<text x="90" y="33" text-anchor="middle" fill="#182e52" font-family="Georgia, serif" font-size="10.5" font-weight="bold" letter-spacing="1.2">CERTIFICATE</text>
+											<line x1="52" y1="39" x2="85" y2="39" stroke="#b88e38" stroke-width="1.1" />
+											<polygon points="90,36.5 92.5,39 90,41.5 87.5,39" fill="#b88e38" />
+											<line x1="95" y1="39" x2="128" y2="39" stroke="#b88e38" stroke-width="1.1" />
+											<rect x="44" y="49" width="92" height="4.5" rx="2" fill="#94a3b8" />
+											<rect x="52" y="59" width="76" height="3.2" rx="1.6" fill="#cbd5e1" />
+											<rect x="60" y="67" width="60" height="3.2" rx="1.6" fill="#cbd5e1" />
+											<line x1="25" y1="98" x2="62" y2="98" stroke="#182e52" stroke-width="1" />
+											<line x1="104" y1="98" x2="141" y2="98" stroke="#182e52" stroke-width="1" />
+											<circle cx="83" cy="96" r="9.5" fill="#b88e38" />
+											<circle cx="83" cy="96" r="6.5" fill="#182e52" stroke="#fdfbf5" stroke-width="0.9" />
+											<rect x="148" y="93" width="16" height="16" fill="#f1f5f9" stroke="#182e52" stroke-width="1" />
 										</svg>
 									{elseif $presetId == 'modern'}
 										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
-											<rect x="2" y="2" width="176" height="124" rx="2" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
-											<rect x="2" y="2" width="12" height="124" fill="#0d9488" />
-											<rect x="26" y="22" width="38" height="4" rx="2" fill="#0d9488" />
-											<text x="26" y="40" fill="#0f172a" font-family="sans-serif" font-size="10.5" font-weight="bold">CERTIFICATE</text>
-											<rect x="26" y="52" width="118" height="4" rx="2" fill="#99f6e4" />
-											<rect x="26" y="62" width="98" height="3.5" rx="1.7" fill="#cbd5e1" />
-											<rect x="26" y="70" width="78" height="3.5" rx="1.7" fill="#cbd5e1" />
-											<line x1="26" y1="100" x2="72" y2="100" stroke="#64748b" stroke-width="1.2" />
-											<rect x="148" y="94" width="16" height="16" rx="2" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.2" />
+											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#14b8a6" stroke-width="1.4" />
+											<polygon points="104,2 178,2 178,56" fill="#f0fdfa" />
+											<rect x="2" y="2" width="10" height="124" fill="#0f766e" />
+											<rect x="12" y="2" width="3.5" height="124" fill="#14b8a6" />
+											<rect x="24" y="18" width="22" height="2.6" rx="1.3" fill="#14b8a6" />
+											<text x="24" y="34" fill="#0f766e" font-family="sans-serif" font-size="10" font-weight="bold" letter-spacing="0.6">CERTIFICATE</text>
+											<line x1="24" y1="40" x2="142" y2="40" stroke="#0f766e" stroke-width="1.3" />
+											<rect x="24" y="51" width="110" height="4.5" rx="2" fill="#99f6e4" />
+											<rect x="24" y="61" width="96" height="3.2" rx="1.6" fill="#cbd5e1" />
+											<rect x="24" y="69" width="76" height="3.2" rx="1.6" fill="#e2e8f0" />
+											<line x1="24" y1="98" x2="78" y2="98" stroke="#94a3b8" stroke-width="1" />
+											<rect x="148" y="93" width="16" height="16" rx="2" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2" />
 										</svg>
 									{elseif $presetId == 'academic'}
 										<svg class="acm-preset-svg" viewBox="0 0 92 128" width="92" height="128">
-											<rect x="2" y="2" width="88" height="124" rx="2" fill="#ffffff" stroke="#7f1d1d" stroke-width="3.5" />
-											<rect x="7" y="7" width="78" height="114" fill="none" stroke="#c59b27" stroke-width="1.2" />
-											<circle cx="46" cy="24" r="7" fill="#7f1d1d" />
-											<text x="46" y="42" text-anchor="middle" fill="#7f1d1d" font-family="Georgia, serif" font-size="7" font-weight="bold">DIPLOMA</text>
-											<line x1="26" y1="47" x2="66" y2="47" stroke="#c59b27" stroke-width="1" />
-											<rect x="18" y="56" width="56" height="3.5" rx="1.5" fill="#cbd5e1" />
-											<rect x="22" y="64" width="48" height="3" rx="1.5" fill="#cbd5e1" />
-											<rect x="26" y="71" width="40" height="3" rx="1.5" fill="#e2e8f0" />
-											<circle cx="46" cy="94" r="6" fill="#fef3c7" stroke="#c59b27" stroke-width="1.2" />
-											<rect x="38" y="106" width="16" height="10" fill="#e2e8f0" stroke="#7f1d1d" stroke-width="0.8" />
+											<rect x="2" y="2" width="88" height="124" rx="2" fill="#fcf9f2" stroke="#7f1d1d" stroke-width="3.2" />
+											<rect x="6.5" y="6.5" width="79" height="115" fill="none" stroke="#b48a30" stroke-width="1.1" />
+											<rect x="9" y="9" width="74" height="110" fill="none" stroke="#7f1d1d" stroke-width="0.5" />
+											<circle cx="46" cy="21" r="6.5" fill="#7f1d1d" />
+											<circle cx="46" cy="21" r="4" fill="#b48a30" stroke="#fcf9f2" stroke-width="0.7" />
+											<text x="46" y="36" text-anchor="middle" fill="#7f1d1d" font-family="Georgia, serif" font-size="6.8" font-weight="bold" letter-spacing="0.5">DIPLOMA</text>
+											<line x1="20" y1="41" x2="43" y2="41" stroke="#b48a30" stroke-width="0.9" />
+											<polygon points="46,39 48,41 46,43 44,41" fill="#b48a30" />
+											<line x1="49" y1="41" x2="72" y2="41" stroke="#b48a30" stroke-width="0.9" />
+											<rect x="18" y="51" width="56" height="3.8" rx="1.5" fill="#94a3b8" />
+											<rect x="22" y="59" width="48" height="3" rx="1.5" fill="#cbd5e1" />
+											<rect x="26" y="66" width="40" height="3" rx="1.5" fill="#cbd5e1" />
+											<line x1="16" y1="96" x2="34" y2="96" stroke="#7f1d1d" stroke-width="0.8" />
+											<line x1="50" y1="96" x2="68" y2="96" stroke="#7f1d1d" stroke-width="0.8" />
+											<circle cx="42" cy="95" r="6.2" fill="#b48a30" />
+											<circle cx="42" cy="95" r="3.8" fill="#7f1d1d" stroke="#fcf9f2" stroke-width="0.6" />
+											<rect x="69" y="102" width="12" height="12" fill="#f1f5f9" stroke="#7f1d1d" stroke-width="0.8" />
 										</svg>
 									{elseif $presetId == 'minimal'}
 										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
-											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#1f2937" stroke-width="1.5" />
-											<rect x="10" y="10" width="160" height="108" fill="none" stroke="#e5e7eb" stroke-width="1" />
-											<text x="90" y="38" text-anchor="middle" fill="#111827" font-family="sans-serif" font-size="9" font-weight="600" letter-spacing="2.2">CERTIFICATE</text>
-											<line x1="72" y1="46" x2="108" y2="46" stroke="#111827" stroke-width="1.2" />
-											<rect x="44" y="58" width="92" height="3" rx="1.5" fill="#d1d5db" />
-											<rect x="54" y="66" width="72" height="3" rx="1.5" fill="#e5e7eb" />
-											<line x1="65" y1="98" x2="115" y2="98" stroke="#9ca3af" stroke-width="1" />
-											<rect x="148" y="96" width="14" height="14" fill="#f3f4f6" stroke="#4b5563" stroke-width="1" />
+											<rect x="2" y="2" width="176" height="124" rx="1" fill="#ffffff" stroke="#e4e4e7" stroke-width="1" />
+											<rect x="9" y="9" width="162" height="110" fill="none" stroke="#18181b" stroke-width="1.1" />
+											<rect x="12" y="12" width="156" height="104" fill="none" stroke="#a1a1aa" stroke-width="0.6" />
+											<path d="M5 12V5h7M175 12V5h-7M5 116v7h7M175 116v7h-7" fill="none" stroke="#18181b" stroke-width="1.3" />
+											<text x="90" y="34" text-anchor="middle" fill="#18181b" font-family="sans-serif" font-size="8.8" font-weight="600" letter-spacing="2.2">CERTIFICATE</text>
+											<line x1="66" y1="41" x2="114" y2="41" stroke="#18181b" stroke-width="1.1" />
+											<rect x="44" y="54" width="92" height="3.2" rx="1.6" fill="#a1a1aa" />
+											<rect x="54" y="63" width="72" height="3" rx="1.5" fill="#d4d4d8" />
+											<line x1="30" y1="95" x2="136" y2="95" stroke="#a1a1aa" stroke-width="0.8" />
+											<rect x="147" y="93" width="15" height="15" fill="#f4f4f5" stroke="#18181b" stroke-width="0.9" />
 										</svg>
 									{else}
 										<svg class="acm-preset-svg" viewBox="0 0 180 128" width="180" height="128">
-											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5" />
-											<rect x="2" y="2" width="176" height="28" fill="#eff6ff" />
-											<rect x="2" y="106" width="176" height="20" fill="#eff6ff" />
-											<rect x="2" y="2" width="10" height="124" fill="#1e40af" />
-											<text x="24" y="20" fill="#1e40af" font-family="sans-serif" font-size="9.5" font-weight="bold">OFFICIAL CERTIFICATE</text>
-											<rect x="24" y="46" width="122" height="4" rx="2" fill="#cbd5e1" />
-											<rect x="24" y="56" width="106" height="3.5" rx="1.7" fill="#cbd5e1" />
-											<rect x="24" y="65" width="84" height="3.5" rx="1.7" fill="#e2e8f0" />
-											<line x1="24" y1="92" x2="72" y2="92" stroke="#94a3b8" stroke-width="1.2" />
-											<rect x="148" y="88" width="16" height="16" fill="#dbeafe" stroke="#1e40af" stroke-width="1" />
+											<rect x="2" y="2" width="176" height="124" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" />
+											<rect x="2" y="2" width="176" height="30" fill="#f1f5f9" />
+											<rect x="2" y="106" width="176" height="20" fill="#f1f5f9" />
+											<rect x="2" y="2" width="9" height="124" fill="#1e3a8a" />
+											<rect x="11" y="2" width="167" height="4.5" fill="#1e3a8a" />
+											<line x1="11" y1="32" x2="178" y2="32" stroke="#c59b27" stroke-width="1.6" />
+											<polygon points="148,6.5 162,6.5 162,36 155,30 148,36" fill="#1e3a8a" />
+											<circle cx="155" cy="19" r="6" fill="#c59b27" />
+											<circle cx="155" cy="19" r="3.4" fill="#1e3a8a" stroke="#ffffff" stroke-width="0.7" />
+											<text x="22" y="22" fill="#1e3a8a" font-family="sans-serif" font-size="9" font-weight="bold">OFFICIAL CERTIFICATE</text>
+											<rect x="24" y="49" width="114" height="4.5" rx="2" fill="#94a3b8" />
+											<rect x="34" y="59" width="96" height="3.2" rx="1.6" fill="#cbd5e1" />
+											<rect x="44" y="67" width="76" height="3.2" rx="1.6" fill="#e2e8f0" />
+											<line x1="24" y1="95" x2="128" y2="95" stroke="#94a3b8" stroke-width="1" />
+											<rect x="148" y="89" width="16" height="16" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1" />
 										</svg>
 									{/if}
 								</div>
@@ -324,12 +366,17 @@
 										</svg>
 										{$typeCfg.label|escape}
 									</span>
-									<span>A4 ({$a4LandscapeWidthMm|escape} × {$a4LandscapeHeightMm|escape} mm)</span>
+									<div class="acm-canvas-controls">
+										<button type="button" class="acm-chip-action acm-undo-btn" title="Ctrl+Z" disabled>{translate key="plugins.generic.academicCertificate.designer.undo"}</button>
+										<button type="button" class="acm-chip-action acm-redo-btn" title="Ctrl+Y" disabled>{translate key="plugins.generic.academicCertificate.designer.redo"}</button>
+										<span>A4 ({$a4LandscapeWidthMm|escape} × {$a4LandscapeHeightMm|escape} mm)</span>
+									</div>
 								</div>
 
 								<div class="acm-canvas-wrap">
 									<div class="acm-canvas{if $pageOrientation == 'P'} is-portrait{/if}">
 										<div class="acm-preset-overlay" aria-hidden="true"></div>
+										<div class="acm-snap-guide-v" aria-hidden="true"></div>
 										<img class="acm-bg-preview" alt="" />
 									</div>
 								</div>
@@ -436,6 +483,13 @@
 										{fbvElement type="textarea" id=$footId value=$typeCfg.footerValue height=$fbvStyles.height.SHORT}
 									{/fbvFormSection}
 
+									{fbvFormSection title="plugins.generic.academicCertificate.settings.overlayBlocks"}
+										<div class="acm-overlay-toggles">
+											<label><input type="checkbox" class="acm-block-toggle" data-block="signature" /> {translate key="plugins.generic.academicCertificate.designer.showSignature"}</label>
+											<label><input type="checkbox" class="acm-block-toggle" data-block="seal" /> {translate key="plugins.generic.academicCertificate.designer.showSeal"}</label>
+										</div>
+									{/fbvFormSection}
+
 									{fbvFormSection title=$varsKey}
 										<p class="description">{translate key="plugins.generic.academicCertificate.settings.insertVariableHint"}</p>
 										<ul class="acm-variables-grid">
@@ -531,6 +585,28 @@
 
 							{fbvFormSection title="plugins.generic.academicCertificate.settings.verification" list=true}
 								{fbvElement type="checkbox" id="includeQRCode" value="1" checked=$includeQRCode label="plugins.generic.academicCertificate.settings.includeQRCode"}
+							{/fbvFormSection}
+						</section>
+
+						<section class="acm-card" id="certificateOverlays">
+							<div class="acm-card-header">
+								<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.settings.overlaysTitle"}</h3>
+							</div>
+
+							{fbvFormSection title="plugins.generic.academicCertificate.settings.signatureImage" description="plugins.generic.academicCertificate.settings.signatureImageDescription"}
+								<input type="file" id="signatureImage" name="signatureImage" accept="image/jpeg,image/png" class="pkp_form_file certificate-background-upload" />
+								{if $backgroundImages.signatureImage}
+									<p class="acm-upload-status">{translate key="plugins.generic.academicCertificate.settings.currentImage"}: {$backgroundImages.signatureImage.name|escape}</p>
+									<label class="acm-clear-check"><input type="checkbox" name="clearSignatureImage" value="1" /> {translate key="plugins.generic.academicCertificate.settings.removeImage"}</label>
+								{/if}
+							{/fbvFormSection}
+
+							{fbvFormSection title="plugins.generic.academicCertificate.settings.sealImage" description="plugins.generic.academicCertificate.settings.sealImageDescription"}
+								<input type="file" id="sealImage" name="sealImage" accept="image/jpeg,image/png" class="pkp_form_file certificate-background-upload" />
+								{if $backgroundImages.sealImage}
+									<p class="acm-upload-status">{translate key="plugins.generic.academicCertificate.settings.currentImage"}: {$backgroundImages.sealImage.name|escape}</p>
+									<label class="acm-clear-check"><input type="checkbox" name="clearSealImage" value="1" /> {translate key="plugins.generic.academicCertificate.settings.removeImage"}</label>
+								{/if}
 							{/fbvFormSection}
 						</section>
 					</div>
@@ -630,6 +706,11 @@
 						</select>
 						<p class="description" style="margin:0.4rem 0 0.85rem;">{translate key="plugins.generic.academicCertificate.batch.selectMultipleHint"}</p>
 
+						<label class="acm-notify-check">
+							<input type="checkbox" id="batchNotify" value="1" />
+							{translate key="plugins.generic.academicCertificate.tools.sendEmailNotification"}
+						</label>
+
 						<div class="acm-inline-actions">
 							<button type="button" id="generateBatchBtn" class="acm-btn acm-btn-primary">
 								{translate key="plugins.generic.academicCertificate.batch.generate"}
@@ -664,10 +745,107 @@
 							<span class="pkp_spinner"></span> {translate key="plugins.generic.academicCertificate.issueAcceptance.issuing"}
 						</span>
 					</div>
+					<label class="acm-notify-check">
+						<input type="checkbox" id="acceptanceNotify" value="1" />
+						{translate key="plugins.generic.academicCertificate.tools.sendEmailNotification"}
+					</label>
 
 					<div id="issueAcceptanceResult" role="status" aria-live="polite" style="display: none;"></div>
 				</section>
+
+				{* Editorial Service Certificate Issuance *}
+				<section class="acm-card">
+					<div class="acm-card-header">
+						<div>
+							<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.issueEditor.title"}</h3>
+							<p class="acm-card-desc">{translate key="plugins.generic.academicCertificate.issueEditor.description"}</p>
+						</div>
+					</div>
+
+					<label for="issueEditorUserId" style="display:block; font-size:0.8125rem; font-weight:600; margin-bottom:0.35rem;">
+						{translate key="plugins.generic.academicCertificate.issueEditor.selectEditor"}
+					</label>
+					<select id="issueEditorUserId" class="acm-select-input">
+						<option value="">— {translate key="plugins.generic.academicCertificate.issueEditor.selectEditor"} —</option>
+						{if $eligibleEditors}
+							{foreach from=$eligibleEditors item=editor}
+								<option value="{$editor.id|escape}">{$editor.name|escape} ({$editor.roleLabel|escape})</option>
+							{/foreach}
+						{/if}
+					</select>
+
+					<div class="acm-inline-input-row">
+						<input type="number" id="issueEditorSubmissionId" min="0" placeholder="{translate key="plugins.generic.academicCertificate.issueEditor.submissionIdOptional"}" class="acm-number-input" />
+						<input type="text" id="issueEditorRoleType" maxlength="80" placeholder="{translate key="plugins.generic.academicCertificate.issueEditor.roleLabelPlaceholder"}" class="acm-text-input" />
+					</div>
+					<label class="acm-notify-check">
+						<input type="checkbox" id="editorNotify" value="1" />
+						{translate key="plugins.generic.academicCertificate.tools.sendEmailNotification"}
+					</label>
+
+					<div class="acm-inline-actions" style="margin-top:0.75rem;">
+						<button type="button" id="issueEditorBtn" class="acm-btn acm-btn-primary">
+							{translate key="plugins.generic.academicCertificate.issueEditor.issue"}
+						</button>
+						<span id="issueEditorProgress" class="acm-progress-inline" style="display: none;">
+							<span class="pkp_spinner"></span> {translate key="plugins.generic.academicCertificate.issueEditor.issuing"}
+						</span>
+					</div>
+					<div id="issueEditorResult" role="status" aria-live="polite" style="display: none;"></div>
+				</section>
 			</div>
+
+			{* Issued Certificates Registry *}
+			<section class="acm-card" id="acmRegistryCard" style="margin-top:1.125rem;">
+				<div class="acm-card-header">
+					<div>
+						<h3 class="acm-card-title">{translate key="plugins.generic.academicCertificate.registry.title"}</h3>
+						<p class="acm-card-desc">{translate key="plugins.generic.academicCertificate.registry.description"}</p>
+					</div>
+					<a href="{url router=$smarty.const.ROUTE_COMPONENT component="grid.settings.plugins.SettingsPluginGridHandler" op="manage" category="generic" plugin=$pluginName verb="exportCertificatesCsv"}" id="acmExportCsvBtn" class="acm-btn acm-btn-secondary">
+						{translate key="plugins.generic.academicCertificate.registry.exportCsv"}
+					</a>
+				</div>
+
+				<div class="acm-registry-toolbar">
+					<input type="text" id="acmRegistrySearch" placeholder="{translate key="plugins.generic.academicCertificate.registry.searchPlaceholder"}" class="acm-text-input" />
+					<select id="acmRegistryType" class="acm-select-compact">
+						<option value="">{translate key="plugins.generic.academicCertificate.myCertificates.filterAll"}</option>
+						<option value="reviewer">{translate key="plugins.generic.academicCertificate.certificateType.reviewer"}</option>
+						<option value="acceptance">{translate key="plugins.generic.academicCertificate.certificateType.acceptance"}</option>
+						<option value="author">{translate key="plugins.generic.academicCertificate.certificateType.author"}</option>
+						<option value="editor">{translate key="plugins.generic.academicCertificate.certificateType.editor"}</option>
+					</select>
+					<select id="acmRegistryStatus" class="acm-select-compact">
+						<option value="">{translate key="plugins.generic.academicCertificate.registry.allStatuses"}</option>
+						<option value="valid">{translate key="plugins.generic.academicCertificate.status.valid"}</option>
+						<option value="revoked">{translate key="plugins.generic.academicCertificate.status.revoked"}</option>
+					</select>
+					<button type="button" id="acmRegistryRefreshBtn" class="acm-btn acm-btn-secondary">
+						{translate key="plugins.generic.academicCertificate.registry.refresh"}
+					</button>
+				</div>
+
+				<div class="acm-registry-table-wrap">
+					<table class="acm-registry-table">
+						<thead>
+							<tr>
+								<th>{translate key="plugins.generic.academicCertificate.myCertificates.certificateNumber"}</th>
+								<th>{translate key="plugins.generic.academicCertificate.myCertificates.certificateType"}</th>
+								<th>{translate key="plugins.generic.academicCertificate.registry.recipient"}</th>
+								<th>{translate key="plugins.generic.academicCertificate.myCertificates.dateIssued"}</th>
+								<th>{translate key="plugins.generic.academicCertificate.myCertificates.status"}</th>
+								<th>{translate key="plugins.generic.academicCertificate.registry.notified"}</th>
+								<th>{translate key="plugins.generic.academicCertificate.myCertificates.actions"}</th>
+							</tr>
+						</thead>
+						<tbody id="acmRegistryBody">
+							<tr><td colspan="7" class="acm-registry-empty">{translate key="plugins.generic.academicCertificate.registry.loading"}</td></tr>
+						</tbody>
+					</table>
+				</div>
+				<div id="acmRegistryStatusMsg" class="acm-alert" style="display:none;"></div>
+			</section>
 		</div>
 	</div>
 </div>

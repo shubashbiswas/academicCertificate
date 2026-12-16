@@ -69,7 +69,7 @@ class CertificateSettingsForm extends Form {
             'bodyField' => 'editorBodyTemplate',
             'footerField' => 'editorFooterText',
             'layoutField' => 'layoutEditor',
-            'variablesKey' => 'reviewer',
+            'variablesKey' => 'editor',
             'defaultBodyMethod' => 'getDefaultEditorBodyTemplate',
         ),
     );
@@ -80,6 +80,8 @@ class CertificateSettingsForm extends Form {
         'acceptanceBackgroundImage' => 'acceptance',
         'authorBackgroundImage' => 'author',
         'editorBackgroundImage' => 'editor',
+        'signatureImage' => 'signature',
+        'sealImage' => 'seal',
     );
 
     /**
@@ -237,10 +239,20 @@ class CertificateSettingsForm extends Form {
             'enableEditorCertificates',
             'hideReviewerSubmissionTitle',
             'includeQRCode',
-            'pageOrientation'
+            'pageOrientation',
+            'clearSignatureImage',
+            'clearSealImage'
         ));
 
         foreach (self::$backgroundImageFields as $field => $prefix) {
+            if ($field === 'signatureImage' && $this->getData('clearSignatureImage')) {
+                $this->setData($field, '');
+                continue;
+            }
+            if ($field === 'sealImage' && $this->getData('clearSealImage')) {
+                $this->setData($field, '');
+                continue;
+            }
             $existing = $this->plugin->getSetting($this->contextId, $field);
             if ($existing) {
                 $this->setData($field, $existing);
@@ -347,28 +359,49 @@ class CertificateSettingsForm extends Form {
             '{{$reviewerName}}',
             '{{$reviewerFirstName}}',
             '{{$reviewerLastName}}',
+            '{{$affiliation}}',
+            '{{$country}}',
+            '{{$orcid}}',
+            '{{$orcidUrl}}',
             '{{$journalName}}',
             '{{$journalAcronym}}',
+            '{{$journalIssn}}',
+            '{{$journalUrl}}',
+            '{{$publisher}}',
             '{{$submissionTitle}}',
+            '{{$submissionId}}',
+            '{{$sectionName}}',
+            '{{$reviewRound}}',
+            '{{$reviewCount}}',
             '{{$reviewDate}}',
             '{{$reviewYear}}',
             '{{$currentDate}}',
             '{{$currentYear}}',
             '{{$certificateCode}}',
             '{{$certificateNumber}}',
+            '{{$verifyUrl}}',
         );
         $templateMgr->assign('templateVariables', $templateVariables);
 
         $acceptanceTemplateVariables = array(
             '{{$articleTitle}}',
+            '{{$articleUrl}}',
+            '{{$submissionId}}',
+            '{{$sectionName}}',
             '{{$authors}}',
             '{{$authorName}}',
             '{{$correspondingAuthor}}',
             '{{$journalName}}',
             '{{$journalAcronym}}',
+            '{{$journalIssn}}',
+            '{{$journalUrl}}',
+            '{{$publisher}}',
             '{{$acceptanceDate}}',
             '{{$certificateCode}}',
             '{{$certificateNumber}}',
+            '{{$orcid}}',
+            '{{$orcidUrl}}',
+            '{{$verifyUrl}}',
             '{{$currentDate}}',
             '{{$currentYear}}',
         );
@@ -376,19 +409,56 @@ class CertificateSettingsForm extends Form {
 
         $authorTemplateVariables = array(
             '{{$articleTitle}}',
+            '{{$articleUrl}}',
+            '{{$submissionId}}',
+            '{{$sectionName}}',
             '{{$authors}}',
             '{{$authorName}}',
             '{{$correspondingAuthor}}',
+            '{{$affiliation}}',
+            '{{$doi}}',
+            '{{$doiUrl}}',
+            '{{$issueDetails}}',
+            '{{$pages}}',
             '{{$journalName}}',
             '{{$journalAcronym}}',
+            '{{$journalIssn}}',
+            '{{$journalUrl}}',
+            '{{$publisher}}',
             '{{$publicationDate}}',
             '{{$publicationYear}}',
             '{{$certificateCode}}',
             '{{$certificateNumber}}',
+            '{{$orcid}}',
+            '{{$orcidUrl}}',
+            '{{$verifyUrl}}',
             '{{$currentDate}}',
             '{{$currentYear}}',
         );
         $templateMgr->assign('authorTemplateVariables', $authorTemplateVariables);
+
+        $editorTemplateVariables = array(
+            '{{$recipientName}}',
+            '{{$reviewerName}}',
+            '{{$roleType}}',
+            '{{$affiliation}}',
+            '{{$country}}',
+            '{{$journalName}}',
+            '{{$journalAcronym}}',
+            '{{$journalIssn}}',
+            '{{$journalUrl}}',
+            '{{$publisher}}',
+            '{{$submissionTitle}}',
+            '{{$orcid}}',
+            '{{$orcidUrl}}',
+            '{{$certificateCode}}',
+            '{{$certificateNumber}}',
+            '{{$verifyUrl}}',
+            '{{$dateIssued}}',
+            '{{$currentDate}}',
+            '{{$currentYear}}',
+        );
+        $templateMgr->assign('editorTemplateVariables', $editorTemplateVariables);
 
         require_once(dirname(__FILE__, 2) . '/CertificateTemplatePresets.php');
         $presets = CertificateTemplatePresets::getPresets();
@@ -418,6 +488,7 @@ class CertificateSettingsForm extends Form {
             'reviewer' => $templateVariables,
             'acceptance' => $acceptanceTemplateVariables,
             'author' => $authorTemplateVariables,
+            'editor' => $editorTemplateVariables,
         );
 
         $bgFieldLabels = array(
@@ -450,6 +521,10 @@ class CertificateSettingsForm extends Form {
         }
         $defaultBg = $this->getData('backgroundImage');
         $templateMgr->assign('defaultBackgroundPreviewUrl', $defaultBg ? $this->buildBackgroundPreviewUrl($request, 'backgroundImage') : '');
+        $sigPath = $this->getData('signatureImage');
+        $sealPath = $this->getData('sealImage');
+        $templateMgr->assign('signaturePreviewUrl', $sigPath ? $this->buildBackgroundPreviewUrl($request, 'signatureImage') : '');
+        $templateMgr->assign('sealPreviewUrl', $sealPath ? $this->buildBackgroundPreviewUrl($request, 'sealImage') : '');
         $templateMgr->assign('backgroundPreviewUrls', $backgroundPreviewUrls);
         $templateMgr->assign('certificateTypesForDesigner', $certificateTypesForDesigner);
 
@@ -470,6 +545,7 @@ class CertificateSettingsForm extends Form {
         $templateMgr->assign('totalDownloads', 0);
         $templateMgr->assign('uniqueReviewers', 0);
         $templateMgr->assign('eligibleReviewers', array());
+        $templateMgr->assign('eligibleEditors', array());
 
         try {
             $certificateDao = $this->plugin->getCertificateDao();
@@ -481,6 +557,15 @@ class CertificateSettingsForm extends Form {
                 $templateMgr->assign('totalDownloads', $statistics['downloads']);
                 $templateMgr->assign('uniqueReviewers', $statistics['reviewers']);
                 $templateMgr->assign('eligibleReviewers', $this->getEligibleReviewers());
+
+                require_once(dirname(__FILE__, 2) . '/services/EditorEligibilityService.php');
+                $templateMgr->assign(
+                    'eligibleEditors',
+                    \APP\plugins\generic\academicCertificate\classes\services\EditorEligibilityService::getEligibleEditors(
+                        (int) $this->contextId,
+                        $certificateDao
+                    )
+                );
             }
         } catch (\Throwable $e) {
             error_log('AcademicCertificate: Settings statistics unavailable: ' . $e->getMessage());

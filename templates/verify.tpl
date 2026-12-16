@@ -19,11 +19,29 @@
 					<div class="certificate-verify-result success">
 						<h2>{translate key="plugins.generic.academicCertificate.verify.valid"}</h2>
 						<div class="certificate-details">
-							<p><strong>{translate key="plugins.generic.academicCertificate.verify.certificateCode"}:</strong> {$certificateCode|escape}</p>
-							<p><strong>{translate key="plugins.generic.academicCertificate.verify.reviewerName"}:</strong> {$reviewerName|escape}</p>
+							{if $certificateTypeLabel}
+								<p><strong>{translate key="plugins.generic.academicCertificate.myCertificates.certificateType"}:</strong> {$certificateTypeLabel|escape}</p>
+							{/if}
+							{if $certificateNumber}
+								<p><strong>{translate key="plugins.generic.academicCertificate.myCertificates.certificateNumber"}:</strong> <code>{$certificateNumber|escape}</code></p>
+							{/if}
+							<p><strong>{translate key="plugins.generic.academicCertificate.verify.certificateCode"}:</strong> <code>{$certificateCode|escape}</code></p>
+							<p><strong>{translate key="plugins.generic.academicCertificate.registry.recipient"}:</strong> {$reviewerName|escape}</p>
 							<p><strong>{translate key="plugins.generic.academicCertificate.verify.journalName"}:</strong> {$journalName|escape}</p>
+							{if $submissionTitle}
+								<p><strong>{translate key="plugins.generic.academicCertificate.myCertificates.submissionTitle"}:</strong> {$submissionTitle|escape}</p>
+							{/if}
 							<p><strong>{translate key="plugins.generic.academicCertificate.verify.dateIssued"}:</strong> {$dateIssued|escape}</p>
 						</div>
+					</div>
+				{elseif $isRevoked}
+					<div class="certificate-verify-result error">
+						<h2>{translate key="plugins.generic.academicCertificate.verify.revokedTitle"}</h2>
+						<p>{translate key="plugins.generic.academicCertificate.verify.revokedDescription"}</p>
+						{if $certificateNumber}
+							<p><strong>{translate key="plugins.generic.academicCertificate.myCertificates.certificateNumber"}:</strong> <code>{$certificateNumber|escape}</code></p>
+						{/if}
+						<p><strong>{translate key="plugins.generic.academicCertificate.verify.certificateCode"}:</strong> <code>{$certificateCode|escape}</code></p>
 					</div>
 				{else}
 					<div class="certificate-verify-result error">

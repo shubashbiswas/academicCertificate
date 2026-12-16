@@ -9,6 +9,7 @@ require_once BASE_SYS_DIR . '/classes/CertificateLayout.php';
 require_once BASE_SYS_DIR . '/classes/CertificateTemplatePresets.php';
 require_once BASE_SYS_DIR . '/classes/CertificateGenerator.php';
 
+use APP\plugins\generic\academicCertificate\classes\Certificate;
 use APP\plugins\generic\academicCertificate\classes\CertificateGenerator;
 use APP\plugins\generic\academicCertificate\classes\CertificateLayout;
 use APP\plugins\generic\academicCertificate\classes\CertificateTemplatePresets;
@@ -87,6 +88,44 @@ class CertificateTemplatePresetsTest extends TestCase
 
             $pdf = $generator->generatePDF();
             $this->assertValidPDF($pdf, "Preset '$id' should generate a valid PDF");
+        }
+    }
+
+    public function testGeneratePDFForAllCertificateTypesAcrossRedesignedPresets(): void
+    {
+        $context = $this->createMockContext(1, 'Journal of Open Science', 'JOS');
+        $presets = CertificateTemplatePresets::getPresets();
+        $types = [
+            Certificate::TYPE_REVIEWER => 'layoutReviewer',
+            Certificate::TYPE_ACCEPTANCE => 'layoutAcceptance',
+            Certificate::TYPE_AUTHOR => 'layoutAuthor',
+            Certificate::TYPE_EDITOR => 'layoutEditor',
+        ];
+
+        foreach ($presets as $id => $preset) {
+            foreach ($types as $type => $layoutKey) {
+                $generator = new CertificateGenerator();
+                $generator->setContext($context);
+                $generator->setCertificateType($type);
+                $generator->setPreviewMode(true);
+                $generator->setTemplateSettings([
+                    'templatePreset' => $id,
+                    'pageOrientation' => $preset['pageOrientation'],
+                    'fontFamily' => $preset['fontFamily'],
+                    'fontSize' => $preset['fontSize'],
+                    'textColorR' => $preset['textColor'][0],
+                    'textColorG' => $preset['textColor'][1],
+                    'textColorB' => $preset['textColor'][2],
+                    $layoutKey => CertificateLayout::encode($preset['layouts']),
+                    'headerText' => $preset['texts'][$type]['header'],
+                    'bodyTemplate' => $preset['texts'][$type]['body'],
+                    'footerText' => $preset['texts'][$type]['footer'],
+                    'includeQRCode' => true,
+                ]);
+
+                $pdf = $generator->generatePDF();
+                $this->assertValidPDF($pdf, "Preset '$id' for type '$type' should generate a valid PDF");
+            }
         }
     }
 }

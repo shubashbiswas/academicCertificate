@@ -29,14 +29,6 @@ run-tests.sh
 # Local OJS test environments
 /ojs-test/
 
-# Node.js / Playwright E2E tests
-node_modules/
-package-lock.json
-test-results/
-playwright-report/
-blob-report/
-.playwright-mcp/
-
 # Debug artifacts
 ojs33-login-debug.png
 

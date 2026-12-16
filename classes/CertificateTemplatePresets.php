@@ -62,11 +62,11 @@ class CertificateTemplatePresets {
                 'fontFamily' => 'times',
                 'fontSize' => 12,
                 'textColor' => array(31, 41, 55),
-                'accentColor' => array(27, 54, 93),      // Deep Navy
-                'secondaryColor' => array(197, 155, 39), // Warm Gold
-                'canvasColor' => array(255, 255, 255),
-                'badge' => 'A4 Landscape · Navy & Gold',
-                'layouts' => self::getCenteredLandscapeLayout(15, 34, 77, 88),
+                'accentColor' => array(24, 46, 82),       // Deep Oxford Navy
+                'secondaryColor' => array(184, 142, 56),  // Antique Gold
+                'canvasColor' => array(253, 251, 245),    // Warm Archival Ivory
+                'badge' => 'A4 Landscape · Ivory & Gold Crest',
+                'layouts' => self::getClassicLandscapeLayout(),
                 'texts' => self::getRecommendedTexts(),
             ),
             self::PRESET_MODERN => array(
@@ -77,15 +77,16 @@ class CertificateTemplatePresets {
                 'fontFamily' => 'helvetica',
                 'fontSize' => 12,
                 'textColor' => array(30, 41, 59),
-                'accentColor' => array(13, 148, 136),    // Teal
-                'secondaryColor' => array(15, 118, 110),
-                'canvasColor' => array(240, 253, 250),   // Pale Ice-Teal
-                'badge' => 'A4 Landscape · Teal Accent',
+                'accentColor' => array(15, 118, 110),     // Deep Emerald Teal
+                'secondaryColor' => array(20, 184, 166),  // Bright Teal Accent
+                'canvasColor' => array(255, 255, 255),
+                'badge' => 'A4 Landscape · Geometric Teal',
                 'layouts' => array(
-                    'header' => array('x' => 14, 'y' => 12, 'w' => 78, 'align' => 'C', 'fontScale' => 2.0),
-                    'body'   => array('x' => 14, 'y' => 33, 'w' => 78, 'h' => 40, 'align' => 'C', 'fontScale' => 1.167),
-                    'footer' => array('x' => 14, 'y' => 76, 'w' => 78, 'align' => 'C', 'fontScale' => 0.833),
-                    'code'   => array('x' => 14, 'y' => 88, 'w' => 50, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+                    'header' => array('x' => 13, 'y' => 11, 'w' => 76, 'align' => 'L', 'fontScale' => 2.0),
+                    'body'   => array('x' => 13, 'y' => 30, 'w' => 76, 'h' => 41, 'align' => 'L', 'fontScale' => 1.15),
+                    'footer' => array('x' => 13, 'y' => 77, 'w' => 64, 'align' => 'L', 'fontScale' => 0.833),
+                    'code'   => array('x' => 13, 'y' => 89, 'w' => 54, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+                    'qr'     => array('x' => 84, 'y' => 76, 'w' => 11, 'h' => 15, 'visible' => true),
                 ),
                 'texts' => self::getRecommendedTexts(),
             ),
@@ -97,10 +98,10 @@ class CertificateTemplatePresets {
                 'fontFamily' => 'times',
                 'fontSize' => 12,
                 'textColor' => array(31, 41, 55),
-                'accentColor' => array(127, 29, 29),     // Deep Crimson
-                'secondaryColor' => array(197, 155, 39), // Warm Gold
-                'canvasColor' => array(255, 255, 255),
-                'badge' => 'A4 Portrait · Crimson Diploma',
+                'accentColor' => array(127, 29, 29),      // University Crimson
+                'secondaryColor' => array(180, 138, 48),  // Burnished Gold
+                'canvasColor' => array(252, 249, 242),    // Cream Vellum
+                'badge' => 'A4 Portrait · Heraldic Diploma',
                 'layouts' => self::getCenteredPortraitLayout(),
                 'texts' => self::getRecommendedTexts(),
             ),
@@ -111,31 +112,32 @@ class CertificateTemplatePresets {
                 'pageOrientation' => 'L',
                 'fontFamily' => 'helvetica',
                 'fontSize' => 12,
-                'textColor' => array(31, 41, 55),
-                'accentColor' => array(31, 41, 55),      // Charcoal
-                'secondaryColor' => array(156, 163, 175),// Subtle Hairline Gray
+                'textColor' => array(24, 24, 27),
+                'accentColor' => array(24, 24, 27),       // Rich Charcoal
+                'secondaryColor' => array(161, 161, 170), // Architectural Slate
                 'canvasColor' => array(255, 255, 255),
-                'badge' => 'A4 Landscape · Monochrome',
-                'layouts' => self::getCenteredLandscapeLayout(13, 33, 76, 88),
+                'badge' => 'A4 Landscape · Swiss Editorial',
+                'layouts' => self::getMinimalLandscapeLayout(),
                 'texts' => self::getRecommendedTexts(),
             ),
             self::PRESET_CORPORATE => array(
                 'id' => self::PRESET_CORPORATE,
                 'nameKey' => 'plugins.generic.academicCertificate.preset.corporate.name',
                 'descriptionKey' => 'plugins.generic.academicCertificate.preset.corporate.description',
-                'pageOrientation' => 'P',
+                'pageOrientation' => 'L',
                 'fontFamily' => 'helvetica',
                 'fontSize' => 12,
-                'textColor' => array(31, 41, 55),
-                'accentColor' => array(30, 64, 175),     // Deep Corporate Blue
-                'secondaryColor' => array(239, 246, 255),// Pale Blue Band
+                'textColor' => array(30, 41, 59),
+                'accentColor' => array(30, 58, 138),      // Royal Cobalt
+                'secondaryColor' => array(241, 245, 249), // Cool Slate Band
                 'canvasColor' => array(255, 255, 255),
-                'badge' => 'A4 Portrait · Blue Band',
+                'badge' => 'A4 Landscape · Executive Ribbon',
                 'layouts' => array(
-                    'header' => array('x' => 14, 'y' => 8,  'w' => 76, 'align' => 'L', 'fontScale' => 1.9),
-                    'body'   => array('x' => 14, 'y' => 28, 'w' => 76, 'h' => 44, 'align' => 'C', 'fontScale' => 1.15),
-                    'footer' => array('x' => 14, 'y' => 76, 'w' => 76, 'align' => 'C', 'fontScale' => 0.85),
-                    'code'   => array('x' => 14, 'y' => 89, 'w' => 52, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+                    'header' => array('x' => 12, 'y' => 9,  'w' => 70, 'align' => 'L', 'fontScale' => 1.95),
+                    'body'   => array('x' => 12, 'y' => 30, 'w' => 76, 'h' => 42, 'align' => 'C', 'fontScale' => 1.15),
+                    'footer' => array('x' => 12, 'y' => 77, 'w' => 66, 'align' => 'C', 'fontScale' => 0.85),
+                    'code'   => array('x' => 12, 'y' => 89, 'w' => 54, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+                    'qr'     => array('x' => 84, 'y' => 76, 'w' => 11, 'h' => 15, 'visible' => true),
                 ),
                 'texts' => self::getRecommendedTexts(),
             ),
@@ -156,12 +158,26 @@ class CertificateTemplatePresets {
     /**
      * @return array<string,array<string,mixed>>
      */
-    private static function getCenteredLandscapeLayout(int $headerY, int $bodyY, int $footerY, int $codeY): array {
+    private static function getClassicLandscapeLayout(): array {
         return array(
-            'header' => array('x' => 10, 'y' => $headerY, 'w' => 80, 'align' => 'C', 'fontScale' => 2.0),
-            'body'   => array('x' => 10, 'y' => $bodyY,   'w' => 80, 'h' => 40, 'align' => 'C', 'fontScale' => 1.167),
-            'footer' => array('x' => 10, 'y' => $footerY, 'w' => 80, 'align' => 'C', 'fontScale' => 0.833),
-            'code'   => array('x' => 12, 'y' => $codeY,   'w' => 52, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+            'header' => array('x' => 11, 'y' => 14, 'w' => 78, 'align' => 'C', 'fontScale' => 2.0),
+            'body'   => array('x' => 12, 'y' => 31, 'w' => 76, 'h' => 40, 'align' => 'C', 'fontScale' => 1.167),
+            'footer' => array('x' => 11, 'y' => 81, 'w' => 70, 'align' => 'C', 'fontScale' => 0.833),
+            'code'   => array('x' => 11, 'y' => 89, 'w' => 52, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+            'qr'     => array('x' => 84, 'y' => 76, 'w' => 11, 'h' => 15, 'visible' => true),
+        );
+    }
+
+    /**
+     * @return array<string,array<string,mixed>>
+     */
+    private static function getMinimalLandscapeLayout(): array {
+        return array(
+            'header' => array('x' => 11, 'y' => 12, 'w' => 78, 'align' => 'C', 'fontScale' => 1.85),
+            'body'   => array('x' => 12, 'y' => 31, 'w' => 76, 'h' => 41, 'align' => 'C', 'fontScale' => 1.15),
+            'footer' => array('x' => 12, 'y' => 77, 'w' => 68, 'align' => 'C', 'fontScale' => 0.833),
+            'code'   => array('x' => 11, 'y' => 89, 'w' => 52, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+            'qr'     => array('x' => 84, 'y' => 76, 'w' => 11, 'h' => 15, 'visible' => true),
         );
     }
 
@@ -170,10 +186,11 @@ class CertificateTemplatePresets {
      */
     private static function getCenteredPortraitLayout(): array {
         return array(
-            'header' => array('x' => 10, 'y' => 13, 'w' => 80, 'align' => 'C', 'fontScale' => 1.9),
-            'body'   => array('x' => 10, 'y' => 30, 'w' => 80, 'h' => 42, 'align' => 'C', 'fontScale' => 1.15),
-            'footer' => array('x' => 10, 'y' => 75, 'w' => 80, 'align' => 'C', 'fontScale' => 0.85),
-            'code'   => array('x' => 12, 'y' => 89, 'w' => 52, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+            'header' => array('x' => 10, 'y' => 16, 'w' => 80, 'align' => 'C', 'fontScale' => 1.85),
+            'body'   => array('x' => 11, 'y' => 27, 'w' => 78, 'h' => 43, 'align' => 'C', 'fontScale' => 1.12),
+            'footer' => array('x' => 10, 'y' => 80, 'w' => 66, 'align' => 'C', 'fontScale' => 0.82),
+            'code'   => array('x' => 10, 'y' => 90, 'w' => 54, 'align' => 'L', 'fontScale' => 0.667, 'visible' => true),
+            'qr'     => array('x' => 78, 'y' => 82, 'w' => 14, 'h' => 11, 'visible' => true),
         );
     }
 
@@ -186,23 +203,23 @@ class CertificateTemplatePresets {
         return array(
             'reviewer' => array(
                 'header' => 'CERTIFICATE OF PEER REVIEW',
-                'body' => "This certificate is proudly presented to\n\n{{\$reviewerName}}\n\nin recognition of valuable peer review service for\n\n{{\$journalName}}\n\nManuscript: \"{{\$submissionTitle}}\"\nCompleted on {{\$reviewDate}}",
-                'footer' => "Editor-in-Chief                                        Managing Editor\n{{\$journalName}}",
+                'body' => "This certificate is proudly presented to\n\n{{\$reviewerName}}\n{{?affiliation}}{{\$affiliation}}\n{{/affiliation}}{{?orcidUrl}}ORCID: {{\$orcidUrl}}\n{{/orcidUrl}}\nin recognition of valuable peer review service{{?reviewRound}} ({{\$reviewRound}}){{/reviewRound}} for\n\n{{\$journalName}}{{?journalIssn}} (ISSN: {{\$journalIssn}}){{/journalIssn}}\n\nManuscript: \"{{\$submissionTitle}}\" (ID #{{\$submissionId}})\n{{?sectionName}}Section: {{\$sectionName}}  |  {{/sectionName}}Completed on {{\$reviewDate}}",
+                'footer' => "Editor-in-Chief                                        Managing Editor\n{{\$journalName}}{{?publisher}} · {{\$publisher}}{{/publisher}}{{?journalUrl}}\n{{\$journalUrl}}{{/journalUrl}}",
             ),
             'acceptance' => array(
                 'header' => 'CERTIFICATE OF ARTICLE ACCEPTANCE',
-                'body' => "This is to certify that the manuscript\n\n\"{{\$articleTitle}}\"\n\nby {{\$authors}}\n\nhas been accepted for publication in {{\$journalName}} on {{\$acceptanceDate}}.",
-                'footer' => "Editor-in-Chief                                        Managing Editor\n{{\$journalName}}",
+                'body' => "This is to certify that the manuscript\n\n\"{{\$articleTitle}}\"\n(Submission ID #{{\$submissionId}}{{?sectionName}} · {{\$sectionName}}{{/sectionName}})\n\nauthored by {{\$authors}}\n\nhas been formally accepted for publication in {{\$journalName}}{{?journalIssn}} (ISSN: {{\$journalIssn}}){{/journalIssn}} on {{\$acceptanceDate}}.",
+                'footer' => "Editor-in-Chief                                        Managing Editor\n{{\$journalName}}{{?publisher}} · {{\$publisher}}{{/publisher}}{{?journalUrl}}\n{{\$journalUrl}}{{/journalUrl}}",
             ),
             'author' => array(
                 'header' => 'AUTHOR PUBLICATION CERTIFICATE',
-                'body' => "This certifies that\n\n{{\$authorName}}\n\nhas published the peer-reviewed article\n\n\"{{\$articleTitle}}\"\n\nin {{\$journalName}} on {{\$publicationDate}}.",
-                'footer' => "Editor-in-Chief                                        Managing Editor\n{{\$journalName}}",
+                'body' => "This certifies that\n\n{{\$authorName}}{{?affiliation}} ({{\$affiliation}}){{/affiliation}}\n{{?orcidUrl}}ORCID: {{\$orcidUrl}}\n{{/orcidUrl}}\nhas published the peer-reviewed article\n\n\"{{\$articleTitle}}\"\n\nin {{\$journalName}}{{?journalIssn}} (ISSN: {{\$journalIssn}}){{/journalIssn}} on {{\$publicationDate}}.\n{{?issueDetails}}{{\$issueDetails}}{{?pages}}, pp. {{\$pages}}{{/pages}}\n{{/issueDetails}}{{?doiUrl}}DOI: {{\$doiUrl}}\n{{/doiUrl}}{{?articleUrl}}Article URL: {{\$articleUrl}}{{/articleUrl}}",
+                'footer' => "Editor-in-Chief                                        Managing Editor\n{{\$journalName}}{{?publisher}} · {{\$publisher}}{{/publisher}}{{?journalUrl}}\n{{\$journalUrl}}{{/journalUrl}}",
             ),
             'editor' => array(
                 'header' => 'CERTIFICATE OF EDITORIAL SERVICE',
-                'body' => "This certificate is awarded to\n\n{{\$reviewerName}}\n\nin appreciation of dedicated editorial service to\n\n{{\$journalName}}\n\nIssued on {{\$currentDate}}",
-                'footer' => "Editor-in-Chief                                        Editorial Board\n{{\$journalName}}",
+                'body' => "This certificate is awarded to\n\n{{\$recipientName}}\n{{?roleType}}Role: {{\$roleType}}\n{{/roleType}}{{?affiliation}}{{\$affiliation}}\n{{/affiliation}}{{?orcidUrl}}ORCID: {{\$orcidUrl}}\n{{/orcidUrl}}\nin appreciation of dedicated editorial leadership and scholarly service to\n\n{{\$journalName}}{{?journalIssn}} (ISSN: {{\$journalIssn}}){{/journalIssn}}\n\nIssued on {{\$dateIssued}}",
+                'footer' => "Editor-in-Chief                                        Editorial Board\n{{\$journalName}}{{?publisher}} · {{\$publisher}}{{/publisher}}{{?journalUrl}}\n{{\$journalUrl}}{{/journalUrl}}",
             ),
         );
     }

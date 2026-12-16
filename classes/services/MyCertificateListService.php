@@ -140,8 +140,9 @@ class MyCertificateListService {
             $result = $dao->retrieve(
                 'SELECT rc.*
                  FROM reviewer_certificates rc
-                 INNER JOIN submissions s ON rc.submission_id = s.submission_id
-                 WHERE rc.context_id = ? AND s.context_id = ?
+                 LEFT JOIN submissions s ON rc.submission_id = s.submission_id
+                 WHERE rc.context_id = ?
+                 AND (rc.submission_id = 0 OR s.context_id = ?)
                  AND rc.certificate_type = ? AND rc.user_id = ?
                  ORDER BY COALESCE(rc.generated_at, rc.date_issued) DESC
                  LIMIT 200',
@@ -152,7 +153,10 @@ class MyCertificateListService {
                 foreach ($result as $row) {
                     $row = (array) $row;
                     $displayDate = $row['date_issued'] ?? null;
-                    $submissionTitle = $this->getSubmissionTitle($dao, (int) $row['submission_id'], $locale);
+                    $submissionId = (int) ($row['submission_id'] ?? 0);
+                    $submissionTitle = $submissionId > 0
+                        ? $this->getSubmissionTitle($dao, $submissionId, $locale)
+                        : (!empty($row['role_type']) ? (string) $row['role_type'] : __('plugins.generic.academicCertificate.certificateType.editor'));
                     $downloadUrl = !empty($row['certificate_id'])
                         ? $request->url(null, 'certificate', 'downloadCertificate', array((int) $row['certificate_id']))
                         : null;
@@ -350,25 +354,45 @@ class MyCertificateListService {
     private function buildItem($row, $type, $context, $request, $displayDate, $submissionTitle, $downloadUrl) {
         $status = $row['status'] ?? Certificate::STATUS_VALID;
         $code = $row['certificate_code'] ?? '';
+        $certNumber = $row['certificate_number'] ?? '';
         $verifyUrl = $code
             ? $request->url(null, 'certificate', 'verify', array($code))
             : null;
+        $typeLabel = $this->getTypeLabel($type);
+        $journalName = $context->getLocalizedName();
+        $linkedInUrl = null;
+        if ($status !== Certificate::STATUS_REVOKED && $code !== '') {
+            $ts = $displayDate ? strtotime($displayDate) : time();
+            $linkedInParams = array(
+                'startTask' => 'CERTIFICATION_NAME',
+                'name' => $typeLabel . ' — ' . $journalName,
+                'organizationName' => $journalName,
+                'issueYear' => date('Y', $ts),
+                'issueMonth' => date('n', $ts),
+                'certId' => $certNumber !== '' ? $certNumber : $code,
+            );
+            if ($verifyUrl) {
+                $linkedInParams['certUrl'] = $verifyUrl;
+            }
+            $linkedInUrl = 'https://www.linkedin.com/profile/add?' . http_build_query($linkedInParams);
+        }
 
         return array(
             'certificateId' => isset($row['certificate_id']) ? (int) $row['certificate_id'] : null,
             'certificateType' => $type,
-            'certificateTypeLabel' => $this->getTypeLabel($type),
-            'journalName' => $context->getLocalizedName(),
+            'certificateTypeLabel' => $typeLabel,
+            'journalName' => $journalName,
             'submissionId' => isset($row['submission_id']) ? (int) $row['submission_id'] : null,
             'submissionTitle' => $submissionTitle,
             'dateIssued' => $displayDate ? date('F j, Y', strtotime($displayDate)) : '',
             'sortDate' => $displayDate ?: ($row['date_issued'] ?? '1970-01-01'),
-            'certificateNumber' => $row['certificate_number'] ?? '',
+            'certificateNumber' => $certNumber,
             'certificateCode' => $code,
             'status' => $status,
             'statusLabel' => $this->getStatusLabel($status),
             'downloadUrl' => ($status === Certificate::STATUS_REVOKED) ? null : $downloadUrl,
             'verifyUrl' => $verifyUrl,
+            'linkedInUrl' => $linkedInUrl,
             'downloadCount' => isset($row['download_count']) ? (int) $row['download_count'] : 0,
             'canDownload' => ($status !== Certificate::STATUS_REVOKED && !empty($downloadUrl)),
             'roleType' => $row['role_type'] ?? null,
@@ -575,5 +599,49 @@ class MyCertificateListService {
         }
 
         return false;
+    }
+
+    /**
+     * Return distinct calendar years in which the user has valid issued reviewer certificates
+     * (or completed reviews) in the given journal context.
+     *
+     * @param int $userId
+     * @param int $contextId
+     * @param object $dao
+     * @return array<int,int>
+     */
+    public function getCompletedReviewYears(int $userId, int $contextId, $dao): array {
+        if ($userId < 1 || $contextId < 1 || !$dao) {
+            return array();
+        }
+
+        try {
+            $result = $dao->retrieve(
+                'SELECT DISTINCT YEAR(COALESCE(ra.date_completed, rc.date_issued)) AS review_year
+                 FROM reviewer_certificates rc
+                 INNER JOIN submissions s ON rc.submission_id = s.submission_id
+                 LEFT JOIN review_assignments ra ON rc.review_id = ra.review_id
+                 WHERE rc.context_id = ? AND s.context_id = ?
+                 AND rc.certificate_type = ?
+                 AND rc.status != ?
+                 AND (rc.user_id = ? OR rc.reviewer_id = ?)
+                 ORDER BY review_year DESC',
+                array($contextId, $contextId, Certificate::TYPE_REVIEWER, Certificate::STATUS_REVOKED, $userId, $userId)
+            );
+            $years = array();
+            if ($result) {
+                foreach ($result as $row) {
+                    $row = (array) $row;
+                    $y = (int) ($row['review_year'] ?? 0);
+                    if ($y > 1990) {
+                        $years[] = $y;
+                    }
+                }
+            }
+            return $years;
+        } catch (\Throwable $e) {
+            error_log('AcademicCertificate: getCompletedReviewYears failed: ' . $e->getMessage());
+            return array();
+        }
     }
 }

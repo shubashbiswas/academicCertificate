@@ -24,6 +24,16 @@
 }
 
 /* Design tokens */
+:root {
+	--acm-in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+	:root {
+		--acm-in-oklab: in oklab;
+	}
+}
+
 #acm-settings-shell {
 	--acm-bg: #f8fafc;
 	--acm-surface: #ffffff;
@@ -624,33 +634,63 @@
 
 .acm-preset-overlay.is-classic {
 	display: block;
-	background: #ffffff;
-	box-shadow: inset 0 0 0 8px #fff, inset 0 0 0 13px #1b365d, inset 0 0 0 16px #fff, inset 0 0 0 18px #c59b27;
+	background:
+		radial-gradient(circle at 46% 76.5%, #182e52 0 11px, #b88e38 11px 18px, transparent 18.5px),
+		#fdfbf5;
+	box-shadow:
+		inset 0 0 0 8px #fdfbf5,
+		inset 0 0 0 13px #182e52,
+		inset 0 0 0 16px #fdfbf5,
+		inset 0 0 0 18px #b88e38,
+		inset 0 0 0 21px #fdfbf5,
+		inset 0 0 0 22px #182e52;
 }
 
 .acm-preset-overlay.is-modern {
 	display: block;
-	background: linear-gradient(90deg, #0d9488 0%, #0d9488 4%, #f0fdfa 4%, #f0fdfa 100%);
-	box-shadow: inset -6px 0 0 #fff, inset 0 6px 0 #fff, inset 0 -6px 0 #fff, inset -8px 0 0 #0d9488, inset 0 8px 0 #0d9488, inset 0 -8px 0 #0d9488;
+	background:
+		linear-gradient(135deg var(--acm-in-oklab), transparent 68%, #f0fdfa 68%),
+		linear-gradient(90deg, #0f766e 0 4%, #14b8a6 4% 5.2%, #ffffff 5.2% 100%);
+	box-shadow:
+		inset -7px 0 0 #fff,
+		inset 0 7px 0 #fff,
+		inset 0 -7px 0 #fff,
+		inset -9px 0 0 #14b8a6,
+		inset 0 9px 0 #14b8a6,
+		inset 0 -9px 0 #14b8a6;
 }
 
 .acm-preset-overlay.is-academic {
 	display: block;
-	background: #ffffff;
-	box-shadow: inset 0 0 0 8px #fff, inset 0 0 0 13px #7f1d1d, inset 0 0 0 16px #fff, inset 0 0 0 18px #c59b27;
+	background:
+		radial-gradient(circle at 50% 10%, #b48a30 0 7px, #7f1d1d 7px 14px, transparent 14.5px),
+		radial-gradient(circle at 43% 74.5%, #7f1d1d 0 7px, #b48a30 7px 13px, transparent 13.5px),
+		#fcf9f2;
+	box-shadow:
+		inset 0 0 0 8px #fcf9f2,
+		inset 0 0 0 12.5px #7f1d1d,
+		inset 0 0 0 15.5px #fcf9f2,
+		inset 0 0 0 17.5px #b48a30,
+		inset 0 0 0 20px #fcf9f2,
+		inset 0 0 0 21px #7f1d1d;
 }
 
 .acm-preset-overlay.is-minimal {
 	display: block;
 	background: #ffffff;
-	box-shadow: inset 0 0 0 10px #fff, inset 0 0 0 11px #1f2937;
+	box-shadow:
+		inset 0 0 0 10px #fff,
+		inset 0 0 0 11.5px #18181b,
+		inset 0 0 0 14.5px #fff,
+		inset 0 0 0 15.5px #a1a1aa;
 }
 
 .acm-preset-overlay.is-corporate {
 	display: block;
 	background:
-		linear-gradient(90deg, #1e40af 0%, #1e40af 4%, transparent 4%),
-		linear-gradient(180deg, #eff6ff 0%, #eff6ff 22%, #fff 22%, #fff 86%, #eff6ff 86%, #eff6ff 100%);
+		radial-gradient(circle at 90.5% 11%, #1e3a8a 0 6px, #c59b27 6px 11px, transparent 11.5px),
+		linear-gradient(90deg, #1e3a8a 0 3.5%, transparent 3.5%),
+		linear-gradient(180deg, #1e3a8a 0 3%, #f1f5f9 3% 23%, #c59b27 23% 23.8%, #ffffff 23.8% 85%, #1e3a8a 85% 85.6%, #f1f5f9 85.6% 100%);
 }
 
 .acm-bg-preview {
@@ -1123,4 +1163,159 @@
 	background: var(--acm-danger-soft);
 	border: 1px solid #fecaca;
 	color: #991b1b;
+}
+
+/* Designer Canvas Controls, Guides, & Image Overlay Blocks */
+.acm-canvas-controls {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.acm-snap-guide-v {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 50%;
+	inline-size: 1px;
+	background: rgba(37, 99, 235, 0.65);
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+	z-index: 6;
+	pointer-events: none;
+	display: none;
+}
+
+.acm-snap-guide-v.is-active {
+	display: block;
+}
+
+.acm-block-qr,
+.acm-block-signature,
+.acm-block-seal {
+	border-style: solid;
+	background: rgba(255, 255, 255, 0.72);
+}
+
+.acm-qr-placeholder {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1 / 1;
+	inline-size: 100%;
+	border: 2px dashed var(--acm-primary);
+	border-radius: 4px;
+	font-size: 0.7rem;
+	font-weight: 700;
+	color: var(--acm-primary);
+}
+
+.acm-overlay-img-preview {
+	display: block;
+	max-inline-size: 100%;
+	max-block-size: 56px;
+	margin: 0 auto;
+	object-fit: contain;
+}
+
+.acm-overlay-toggles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem 1.25rem;
+	font-size: 0.8125rem;
+}
+
+.acm-overlay-toggles label,
+.acm-notify-check,
+.acm-clear-check {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.8125rem;
+	color: var(--acm-text-muted);
+	margin-top: 0.5rem;
+	cursor: pointer;
+}
+
+.acm-select-input,
+.acm-select-compact,
+.acm-text-input {
+	min-block-size: 38px;
+	padding: 0.4rem 0.65rem;
+	border: 1px solid var(--acm-border-strong);
+	border-radius: 8px;
+	background: var(--acm-surface);
+	font-size: 0.875rem;
+}
+
+.acm-select-input {
+	inline-size: 100%;
+}
+
+.acm-text-input {
+	flex: 1 1 200px;
+	min-inline-size: 160px;
+}
+
+/* Registry Table */
+.acm-registry-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.625rem;
+	margin-bottom: 0.875rem;
+}
+
+.acm-registry-table-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--acm-border);
+	border-radius: 8px;
+}
+
+.acm-registry-table {
+	inline-size: 100%;
+	border-collapse: collapse;
+	font-size: 0.8125rem;
+}
+
+.acm-registry-table th,
+.acm-registry-table td {
+	padding: 0.6rem 0.75rem;
+	text-align: left;
+	border-bottom: 1px solid var(--acm-border);
+	vertical-align: middle;
+}
+
+.acm-registry-table th {
+	background: #f8fafc;
+	font-weight: 600;
+	color: var(--acm-text-muted);
+	white-space: nowrap;
+}
+
+.acm-registry-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.acm-badge-status {
+	display: inline-block;
+	padding: 0.15rem 0.5rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.acm-badge-status.is-valid {
+	background: var(--acm-success-soft);
+	color: #065f46;
+}
+
+.acm-badge-status.is-revoked {
+	background: var(--acm-danger-soft);
+	color: #991b1b;
+}
+
+.acm-registry-empty {
+	text-align: center;
+	color: var(--acm-text-muted);
+	padding: 1.5rem !important;
 }

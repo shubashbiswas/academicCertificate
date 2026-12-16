@@ -420,13 +420,111 @@ class CertificateDAO extends DAO {
      * Update certificate status.
      * @param int $certificateId
      * @param string $status
+     * @param int|null $contextId
      * @return void
      */
-    public function updateStatus($certificateId, $status) {
+    public function updateStatus($certificateId, $status, $contextId = null) {
+        if ($contextId !== null) {
+            $this->update(
+                'UPDATE reviewer_certificates SET status = ? WHERE certificate_id = ? AND context_id = ?',
+                array($status, (int) $certificateId, (int) $contextId)
+            );
+            return;
+        }
         $this->update(
             'UPDATE reviewer_certificates SET status = ? WHERE certificate_id = ?',
             array($status, (int) $certificateId)
         );
+    }
+
+    /**
+     * Record notification sent timestamp for a certificate.
+     *
+     * @param int $certificateId
+     * @param int $contextId
+     * @param string|null $timestamp
+     * @return void
+     */
+    public function markNotificationSent(int $certificateId, int $contextId, ?string $timestamp = null): void {
+        $sentAt = $timestamp ?: \PKP\core\Core::getCurrentDate();
+        $this->update(
+            'UPDATE reviewer_certificates SET notification_sent_at = ? WHERE certificate_id = ? AND context_id = ?',
+            array($sentAt, $certificateId, $contextId)
+        );
+    }
+
+    /**
+     * Retrieve filtered certificates for a context (for Studio registry & CSV export).
+     *
+     * @param int $contextId
+     * @param array<string,mixed> $filters
+     * @param int $limit
+     * @param int $offset
+     * @return array<int,Certificate>
+     */
+    public function getByContextFiltered(int $contextId, array $filters = array(), int $limit = 100, int $offset = 0): array {
+        $where = array('rc.context_id = ?');
+        $params = array($contextId);
+        $this->appendFilterConditions($where, $params, $filters);
+
+        $limit = max(1, min(1000, $limit));
+        $offset = max(0, $offset);
+        $params[] = $limit;
+        $params[] = $offset;
+
+        $sql = 'SELECT rc.*
+                FROM reviewer_certificates rc
+                WHERE ' . implode(' AND ', $where) . '
+                ORDER BY COALESCE(rc.generated_at, rc.date_issued) DESC, rc.certificate_id DESC
+                LIMIT ? OFFSET ?';
+
+        $result = $this->retrieve($sql, $params);
+        $items = array();
+        if ($result) {
+            foreach ($result as $row) {
+                $items[] = $this->_fromRow((array) $row);
+            }
+        }
+        return $items;
+    }
+
+    /**
+     * Count filtered certificates for a context.
+     *
+     * @param int $contextId
+     * @param array<string,mixed> $filters
+     * @return int
+     */
+    public function countByContextFiltered(int $contextId, array $filters = array()): int {
+        $where = array('rc.context_id = ?');
+        $params = array($contextId);
+        $this->appendFilterConditions($where, $params, $filters);
+
+        $sql = 'SELECT COUNT(*) AS cnt FROM reviewer_certificates rc WHERE ' . implode(' AND ', $where);
+        $result = $this->retrieve($sql, $params);
+        return $this->getScalarFromResult($result, 'cnt');
+    }
+
+    /**
+     * @param array<int,string> $where
+     * @param array<int,mixed> $params
+     * @param array<string,mixed> $filters
+     */
+    private function appendFilterConditions(array &$where, array &$params, array $filters): void {
+        if (!empty($filters['type'])) {
+            $where[] = 'rc.certificate_type = ?';
+            $params[] = (string) $filters['type'];
+        }
+        if (!empty($filters['status'])) {
+            $where[] = 'rc.status = ?';
+            $params[] = (string) $filters['status'];
+        }
+        if (!empty($filters['search'])) {
+            $term = '%' . strtolower(trim((string) $filters['search'])) . '%';
+            $where[] = '(LOWER(rc.certificate_code) LIKE ? OR LOWER(COALESCE(rc.certificate_number, \'\')) LIKE ?)';
+            $params[] = $term;
+            $params[] = $term;
+        }
     }
 
     /**

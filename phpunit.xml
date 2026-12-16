@@ -2,6 +2,7 @@
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
          bootstrap="tests/bootstrap.php"
+         cacheResult="false"
          colors="true"
          stopOnFailure="false"
          testdox="true">
@@ -45,8 +46,4 @@
         <ini name="error_reporting" value="-1"/>
         <ini name="memory_limit" value="512M"/>
     </php>
-
-    <logging>
-        <junit outputFile="tests/logs/junit.xml"/>
-    </logging>
 </phpunit>

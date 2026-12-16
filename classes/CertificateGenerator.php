@@ -199,6 +199,23 @@ class CertificateGenerator {
     }
 
     /**
+     * Load recipient user by ID (editor / generic certificates).
+     * @param int $userId
+     */
+    public function setRecipientUserById($userId) {
+        $userId = (int) $userId;
+        if ($userId < 1) {
+            return;
+        }
+        if (class_exists('APP\facades\Repo')) {
+            $this->reviewer = \APP\facades\Repo::user()->get($userId);
+        } else {
+            $userDao = DAORegistry::getDAO('UserDAO');
+            $this->reviewer = $userDao->getById($userId);
+        }
+    }
+
+    /**
      * Load submission by id (acceptance / editor certificates).
      * @param int $submissionId
      */
@@ -291,6 +308,9 @@ class CertificateGenerator {
         // Generate certificate content
         $this->addCertificateContent($pdf);
 
+        // Render optional signature and journal seal image overlays
+        $this->renderOverlayImages($pdf);
+
         // Add QR code if enabled
         if ($this->getTemplateSetting('includeQRCode', false)) {
             $this->addQRCode($pdf);
@@ -312,18 +332,8 @@ class CertificateGenerator {
         }
 
         // Path traversal protection: validate the image is within allowed directory
-        if (class_exists('PKP\core\Core')) {
-            $baseDir = \PKP\core\Core::getBaseDir();
-        } elseif (class_exists('Core')) {
-            $baseDir = \Core::getBaseDir();
-        } else {
-            $baseDir = dirname(__FILE__, 6);
-        }
-
-        $allowedDir = realpath($baseDir . '/files/journals/');
-        $realPath = realpath($backgroundImage);
-
-        if ($realPath === false || $allowedDir === false || strpos($realPath, $allowedDir) !== 0) {
+        $realPath = $this->resolveSafeJournalAssetPath($backgroundImage);
+        if (!$realPath) {
             error_log("AcademicCertificate: Background image path outside allowed directory");
             return;
         }
@@ -463,14 +473,31 @@ class CertificateGenerator {
             $this->renderLayoutBlock($pdf, $footerText, $layout['footer'], true);
         }
 
-        // Certificate code
+        // Certificate code & number credential line + visible clickable verification URL
         if ($this->certificate || $this->previewMode) {
             $codeCfg = $layout['code'] ?? array();
             if (!isset($codeCfg['visible']) || $codeCfg['visible']) {
                 $code = $this->previewMode ? 'PREVIEW12345' : $this->certificate->getCertificateCode();
-                $codeText = 'Certificate Code: ' . $code;
+                $certNumber = $this->previewMode
+                    ? ('ACM-' . strtoupper(substr($this->certificateType ?: 'REV', 0, 3)) . '-' . date('Y') . '-000001')
+                    : (string) $this->certificate->getCertificateNumber();
+                $verifyUrl = (string) ($variables['verifyUrl'] ?? '');
+                $codeText = $certNumber !== ''
+                    ? ('No: ' . $certNumber . '  |  Code: ' . $code)
+                    : ('Certificate Code: ' . $code);
                 $pdf->SetFont($this->effectiveFont, '', round($baseFontSize * ($codeCfg['fontScale'] ?? 0.667)));
-                $this->renderLayoutBlock($pdf, $codeText, $codeCfg);
+                $this->renderLayoutBlock($pdf, $codeText, $codeCfg, false, $verifyUrl);
+
+                if ($verifyUrl !== '') {
+                    $linkCfg = $codeCfg;
+                    $linkCfg['y'] = min(93.5, (float) ($codeCfg['y'] ?? 88) + 2.4);
+                    $linkCfg['w'] = max(62, (float) ($codeCfg['w'] ?? 52));
+                    $linkSize = max(6, round($baseFontSize * (($codeCfg['fontScale'] ?? 0.667) * 0.85)));
+                    $pdf->SetFont($this->effectiveFont, 'U', $linkSize);
+                    $pdf->SetTextColor(29, 78, 216);
+                    $this->renderLayoutBlock($pdf, 'Verify: ' . $verifyUrl, $linkCfg, false, $verifyUrl);
+                    $pdf->SetTextColor($bodyR, $bodyG, $bodyB);
+                }
             }
         }
     }
@@ -510,69 +537,234 @@ class CertificateGenerator {
             $pdf->Rect(0, 0, $w, $h, 'F');
         }
 
-        if ($id === CertificateTemplatePresets::PRESET_CLASSIC || $id === CertificateTemplatePresets::PRESET_ACADEMIC) {
-            // Thick outer frame
-            $outerColor = $accent;
-            $innerColor = ($id === CertificateTemplatePresets::PRESET_CLASSIC) ? $secondary : $accent;
-
-            $pdf->SetDrawColor($outerColor[0], $outerColor[1], $outerColor[2]);
-            $pdf->SetLineWidth(1.6);
+        if ($id === CertificateTemplatePresets::PRESET_CLASSIC) {
+            // Architectural double-tier Navy + Antique Gold border with guilloche ticks & seal
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(1.8);
             $pdf->Rect(8, 8, $w - 16, $h - 16);
 
-            // Thin inner frame
-            $pdf->SetDrawColor($innerColor[0], $innerColor[1], $innerColor[2]);
+            $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
             $pdf->SetLineWidth(0.45);
-            $pdf->Rect(11, 11, $w - 22, $h - 22);
+            $pdf->Rect(11.5, 11.5, $w - 23, $h - 23);
 
-            // Double-L gold corner brackets
+            // Fine inner security border
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(0.25);
+            $pdf->Rect(13.5, 13.5, $w - 27, $h - 27);
+
+            // Corner gold diamond rosettes & brackets
             $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
             $pdf->SetLineWidth(0.7);
-            $this->drawCornerBrackets($pdf, 13, 13, $w - 26, $h - 26, 9);
+            $this->drawCornerBrackets($pdf, 15.5, 15.5, $w - 31, $h - 31, 10);
+            $this->drawCornerRosettes($pdf, 15.5, 15.5, $w - 31, $h - 31, $secondary);
 
-            // Decorative horizontal rule below header with center diamond
-            $headerRuleY = ($id === CertificateTemplatePresets::PRESET_CLASSIC) ? 56 : 52;
-            $this->drawDiamondRule($pdf, $w * 0.22, $w * 0.78, $headerRuleY, $secondary);
+            // Ornamental diamond rule below header
+            $this->drawDiamondRule($pdf, $w * 0.22, $w * 0.78, 51, $secondary);
+
+            // Signature rules & centered vector gold rosette seal
+            $this->drawSignatureLines($pdf, $w, $h * 0.785, $accent);
+            $this->drawVectorSeal($pdf, $w * 0.46, $h * 0.765, 9.5, $secondary, $accent);
+        } elseif ($id === CertificateTemplatePresets::PRESET_ACADEMIC) {
+            // Heraldic University Press Diploma (Portrait): stepped corners + top crest + bottom seal
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(1.8);
+            $pdf->Rect(8, 8, $w - 16, $h - 16);
+
+            $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->SetLineWidth(0.5);
+            $pdf->Rect(11.5, 11.5, $w - 23, $h - 23);
+
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(0.3);
+            $pdf->Rect(14, 14, $w - 28, $h - 28);
+
+            // Stepped gold corner squares
+            $this->drawCornerRosettes($pdf, 11.5, 11.5, $w - 23, $h - 23, $secondary);
+
+            // Top heraldic crest emblem above header
+            $this->drawVectorSeal($pdf, $w / 2.0, 29, 8.5, $accent, $secondary);
+
+            // Ornamental diamond rule below header
+            $this->drawDiamondRule($pdf, $w * 0.18, $w * 0.82, 65, $secondary);
+
+            // Bottom diploma seal & signature rule
+            $this->drawSignatureLines($pdf, $w, $h * 0.77, $accent);
+            $this->drawVectorSeal($pdf, $w * 0.43, $h * 0.745, 8.0, $secondary, $accent);
         } elseif ($id === CertificateTemplatePresets::PRESET_MODERN) {
-            // Full-height solid teal left accent strip
-            $pdf->SetFillColor($accent[0], $accent[1], $accent[2]);
-            $pdf->Rect(0, 0, 11, $h, 'F');
+            // Open-Access Geometric: two-tone left ribbon + subtle top-right geometric facet + crisp frame
+            $pdf->SetFillColor(240, 253, 250);
+            $pdf->Polygon(array($w * 0.58, 0, $w, 0, $w, $h * 0.42), 'F');
 
-            // Thin single-line teal inner border (top, right, bottom)
+            // Two-tone vertical left ribbon (deep teal + bright mint-teal stripe)
+            $pdf->SetFillColor($accent[0], $accent[1], $accent[2]);
+            $pdf->Rect(0, 0, 12, $h, 'F');
+            $pdf->SetFillColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->Rect(12, 0, 3.2, $h, 'F');
+
+            // Clean geometric perimeter line
+            $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->SetLineWidth(0.45);
+            $pdf->Line(15.2, 9, $w - 9, 9);
+            $pdf->Line($w - 9, 9, $w - 9, $h - 9);
+            $pdf->Line(15.2, $h - 9, $w - 9, $h - 9);
+
+            // Top-left geometric kicker bar & header underline
+            $pdf->SetFillColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->Rect($w * 0.13, 18, 22, 1.4, 'F');
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(0.75);
+            $pdf->Line($w * 0.13, 47, $w * 0.82, 47);
+
+            // Footer signature accent line
+            $pdf->SetDrawColor(148, 163, 184);
+            $pdf->SetLineWidth(0.35);
+            $pdf->Line($w * 0.13, $h * 0.75, $w * 0.55, $h * 0.75);
+        } elseif ($id === CertificateTemplatePresets::PRESET_MINIMAL) {
+            // Swiss Editorial Monochrome: architectural double hairline + precision corner crop marks
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(0.4);
+            $pdf->Rect(10, 10, $w - 20, $h - 20);
+
+            $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->SetLineWidth(0.2);
+            $pdf->Rect(13, 13, $w - 26, $h - 26);
+
+            // Corner registration / crop marks
+            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
+            $pdf->SetLineWidth(0.55);
+            $this->drawCornerBrackets($pdf, 7, 7, $w - 14, $h - 14, 5.5);
+
+            // Clean typographic rules framing header & footer
             $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
             $pdf->SetLineWidth(0.5);
-            $pdf->Line(11, 8, $w - 8, 8);
-            $pdf->Line($w - 8, 8, $w - 8, $h - 8);
-            $pdf->Line(11, $h - 8, $w - 8, $h - 8);
-
-            // Wide teal accent rule below header
-            $pdf->SetLineWidth(0.9);
-            $pdf->Line($w * 0.22, 52, $w * 0.84, 52);
-        } elseif ($id === CertificateTemplatePresets::PRESET_MINIMAL) {
-            // Single thin hairline dark-gray border
-            $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
-            $pdf->SetLineWidth(0.35);
-            $pdf->Rect(9, 9, $w - 18, $h - 18);
-
-            // Subtle light-gray rules framing the header
+            $pdf->Line($w * 0.36, 45, $w * 0.64, 45);
             $pdf->SetDrawColor($secondary[0], $secondary[1], $secondary[2]);
             $pdf->SetLineWidth(0.25);
-            $pdf->Line($w * 0.20, 22, $w * 0.80, 22);
-            $pdf->Line($w * 0.20, 51, $w * 0.80, 51);
+            $pdf->Line($w * 0.15, $h * 0.75, $w * 0.76, $h * 0.75);
         } elseif ($id === CertificateTemplatePresets::PRESET_CORPORATE) {
-            // Soft pale-blue header & footer bands
-            $pdf->SetFillColor($secondary[0], $secondary[1], $secondary[2]);
-            $pdf->Rect(10, 0, $w - 10, $h * 0.22, 'F');
-            $pdf->Rect(10, $h * 0.86, $w - 10, $h * 0.14, 'F');
+            // Executive Ribbon: cool slate header/footer bands + royal cobalt L-frame + gold pinstripe + top-right ribbon emblem
+            $gold = array(197, 155, 39);
 
-            // Full-height solid corporate blue vertical left strip
+            $pdf->SetFillColor($secondary[0], $secondary[1], $secondary[2]);
+            $pdf->Rect(10, 0, $w - 10, $h * 0.23, 'F');
+            $pdf->Rect(10, $h * 0.85, $w - 10, $h * 0.15, 'F');
+
+            // Royal cobalt vertical left bar + top edge bar
             $pdf->SetFillColor($accent[0], $accent[1], $accent[2]);
             $pdf->Rect(0, 0, 10, $h, 'F');
+            $pdf->Rect(10, 0, $w - 10, 4.5, 'F');
 
-            // Solid blue horizontal rule at bottom of header band
+            // Executive gold pinstripe separating header band
+            $pdf->SetDrawColor($gold[0], $gold[1], $gold[2]);
+            $pdf->SetLineWidth(0.8);
+            $pdf->Line(10, $h * 0.23, $w, $h * 0.23);
+
             $pdf->SetDrawColor($accent[0], $accent[1], $accent[2]);
-            $pdf->SetLineWidth(1.0);
-            $pdf->Line(10, $h * 0.22, $w, $h * 0.22);
+            $pdf->SetLineWidth(0.4);
+            $pdf->Line(10, $h * 0.85, $w, $h * 0.85);
+
+            // Top-right executive ribbon & seal medallion
+            $this->drawExecutiveRibbon($pdf, $w - 28, 4.5, $accent, $gold);
         }
+    }
+
+    /**
+     * Draw small rotated diamond rosettes at the four corners of a frame.
+     *
+     * @param \TCPDF $pdf
+     * @param array<int,int> $color
+     */
+    private function drawCornerRosettes($pdf, float $x, float $y, float $w, float $h, array $color): void {
+        $r = 2.0;
+        $corners = array(
+            array($x, $y),
+            array($x + $w, $y),
+            array($x, $y + $h),
+            array($x + $w, $y + $h),
+        );
+        $pdf->SetFillColor($color[0], $color[1], $color[2]);
+        foreach ($corners as list($cx, $cy)) {
+            $pdf->Polygon(array(
+                $cx, $cy - $r,
+                $cx + $r, $cy,
+                $cx, $cy + $r,
+                $cx - $r, $cy,
+            ), 'F');
+        }
+    }
+
+    /**
+     * Draw a geometric scalloped vector seal/crest at (cx, cy).
+     *
+     * @param \TCPDF $pdf
+     * @param array<int,int> $outerColor
+     * @param array<int,int> $innerColor
+     */
+    private function drawVectorSeal($pdf, float $cx, float $cy, float $radius, array $outerColor, array $innerColor): void {
+        // Scalloped 16-point rosette star
+        $points = array();
+        $teeth = 16;
+        for ($i = 0; $i < $teeth * 2; $i++) {
+            $angle = ($i * M_PI) / $teeth;
+            $r = ($i % 2 === 0) ? $radius : ($radius * 0.82);
+            $points[] = $cx + cos($angle) * $r;
+            $points[] = $cy + sin($angle) * $r;
+        }
+        $pdf->SetFillColor($outerColor[0], $outerColor[1], $outerColor[2]);
+        $pdf->Polygon($points, 'F');
+
+        // Crisp concentric rings inside seal
+        $pdf->SetDrawColor(255, 255, 255);
+        $pdf->SetLineWidth(0.35);
+        $pdf->Circle($cx, $cy, $radius * 0.66, 0, 360, 'D');
+
+        $pdf->SetFillColor($innerColor[0], $innerColor[1], $innerColor[2]);
+        $pdf->Circle($cx, $cy, $radius * 0.50, 0, 360, 'F');
+
+        $pdf->SetDrawColor(255, 255, 255);
+        $pdf->SetLineWidth(0.25);
+        $pdf->Circle($cx, $cy, $radius * 0.36, 0, 360, 'D');
+    }
+
+    /**
+     * Draw left and right signature baseline rules above the footer text.
+     *
+     * @param \TCPDF $pdf
+     * @param array<int,int> $color
+     */
+    private function drawSignatureLines($pdf, float $pageW, float $y, array $color): void {
+        $pdf->SetDrawColor($color[0], $color[1], $color[2]);
+        $pdf->SetLineWidth(0.35);
+        $pdf->Line($pageW * 0.14, $y, $pageW * 0.35, $y);
+        $pdf->Line($pageW * 0.58, $y, $pageW * 0.79, $y);
+    }
+
+    /**
+     * Draw an executive ribbon & medallion emblem for the Corporate preset.
+     *
+     * @param \TCPDF $pdf
+     * @param array<int,int> $primary
+     * @param array<int,int> $gold
+     */
+    private function drawExecutiveRibbon($pdf, float $cx, float $topY, array $primary, array $gold): void {
+        // Two-tail ribbon banner
+        $pdf->SetFillColor($primary[0], $primary[1], $primary[2]);
+        $pdf->Polygon(array(
+            $cx - 6.5, $topY,
+            $cx + 6.5, $topY,
+            $cx + 6.5, $topY + 26,
+            $cx, $topY + 21,
+            $cx - 6.5, $topY + 26,
+        ), 'F');
+
+        // Gold vertical trim stripes on ribbon
+        $pdf->SetDrawColor($gold[0], $gold[1], $gold[2]);
+        $pdf->SetLineWidth(0.45);
+        $pdf->Line($cx - 4.8, $topY, $cx - 4.8, $topY + 23.5);
+        $pdf->Line($cx + 4.8, $topY, $cx + 4.8, $topY + 23.5);
+
+        // Centered gold medallion
+        $this->drawVectorSeal($pdf, $cx, $topY + 11.5, 6.2, $gold, $primary);
     }
 
     /**
@@ -637,7 +829,7 @@ class CertificateGenerator {
      * @param array<string,mixed> $cfg
      * @param bool $multiline
      */
-    private function renderLayoutBlock($pdf, $text, $cfg, $multiline = false) {
+    private function renderLayoutBlock($pdf, $text, $cfg, $multiline = false, string $linkUrl = '') {
         if ($text === '' || $text === null) {
             return;
         }
@@ -651,7 +843,7 @@ class CertificateGenerator {
         if ($multiline) {
             $pdf->MultiCell($w, 0, $text, 0, $align, false, 1, $x, $y, true);
         } else {
-            $pdf->Cell($w, 0, $text, 0, 0, $align);
+            $pdf->Cell($w, 0, $text, 0, 0, $align, false, $linkUrl);
         }
     }
 
@@ -681,14 +873,26 @@ class CertificateGenerator {
         $verificationUrl = $baseUrl . '/index.php/' . $contextPath . '/certificate/verify/' . $code;
 
 
-        // Position QR code in bottom right corner — dynamic for portrait/landscape
+        // Position QR code from layout['qr'] if configured, else bottom-right corner
         $pageWidth = $pdf->getPageWidth();
         $pageHeight = $pdf->getPageHeight();
-        $qrSize = 30;
-        $margin = 10;
+        $layout = $this->getLayoutForCurrentType();
+        $qrCfg = $layout['qr'] ?? array();
 
-        $qrX = $pageWidth - $qrSize - $margin;
-        $qrY = $pageHeight - $qrSize - $margin - 5; // 5mm extra for label below
+        if (isset($qrCfg['visible']) && !$qrCfg['visible']) {
+            return;
+        }
+
+        if (isset($qrCfg['x'], $qrCfg['y'], $qrCfg['w'])) {
+            $qrSize = max(16, min(55, CertificateLayout::percentToUnits($pageWidth, (float) $qrCfg['w'])));
+            $qrX = max(5, min($pageWidth - $qrSize - 5, CertificateLayout::percentToUnits($pageWidth, (float) $qrCfg['x'])));
+            $qrY = max(5, min($pageHeight - $qrSize - 8, CertificateLayout::percentToUnits($pageHeight, (float) $qrCfg['y'])));
+        } else {
+            $qrSize = 30;
+            $margin = 10;
+            $qrX = $pageWidth - $qrSize - $margin;
+            $qrY = $pageHeight - $qrSize - $margin - 5;
+        }
 
         $pdf->write2DBarcode(
             $verificationUrl,
@@ -700,16 +904,20 @@ class CertificateGenerator {
             array(),
             'N'
         );
+        // Make QR code area directly clickable inside PDF viewers
+        $pdf->Link($qrX, $qrY, $qrSize, $qrSize, $verificationUrl);
 
         // Add verification URL text
         // Use proportional font size for QR code label
         $baseFontSize = $this->getTemplateSetting('fontSize', 12);
         $qrLabelSize = round($baseFontSize * 0.5);     // 0.5x base (default: 6)
 
-        $labelY = $qrY + $qrSize + 2;
-        $pdf->SetXY($qrX - 10, $labelY);
+        $labelY = $qrY + $qrSize + 1.5;
+        $labelWidth = max(40, $qrSize + 16);
+        $labelX = max(2, min($pageWidth - $labelWidth - 2, $qrX - (($labelWidth - $qrSize) / 2)));
+        $pdf->SetXY($labelX, $labelY);
         $pdf->SetFont($this->effectiveFont ?: $pdf->getFontFamily(), '', $qrLabelSize);
-        $pdf->Cell(50, 3, 'Scan to verify', 0, 0, 'C');
+        $pdf->Cell($labelWidth, 3, 'Scan or click to verify', 0, 0, 'C', false, $verificationUrl);
     }
 
     /**
@@ -722,12 +930,32 @@ class CertificateGenerator {
         // If in preview mode, use sample data
         if ($this->previewMode) {
             $variables['reviewerName'] = 'Dr. Jane Smith';
+            $variables['recipientName'] = 'Dr. Jane Smith';
             $variables['reviewerFirstName'] = 'Jane';
             $variables['reviewerLastName'] = 'Smith';
+            $variables['affiliation'] = 'Department of Computer Science, University of Oxford';
+            $variables['country'] = 'United Kingdom';
+            $variables['orcid'] = '0000-0002-1825-0097';
+            $variables['orcidUrl'] = 'https://orcid.org/0000-0002-1825-0097';
+            $variables['roleType'] = 'Section Editor';
             $variables['submissionTitle'] = 'Sample Article Title: A Study on Research Methods';
+            $variables['articleTitle'] = $variables['submissionTitle'];
+            $variables['authors'] = 'Dr. Alice Johnson, Prof. Bob Williams';
+            $variables['authorName'] = 'Dr. Alice Johnson';
+            $variables['correspondingAuthor'] = 'Dr. Alice Johnson';
             $variables['submissionId'] = '12345';
+            $variables['sectionName'] = 'Original Research Articles';
+            $variables['doi'] = '10.1234/jos.2026.12345';
+            $variables['doiUrl'] = 'https://doi.org/10.1234/jos.2026.12345';
+            $variables['issueDetails'] = 'Vol. 14, No. 2 (' . date('Y') . ')';
+            $variables['pages'] = '112-128';
+            $variables['reviewRound'] = 'Round 1';
+            $variables['reviewCount'] = '5';
             $variables['reviewDate'] = date('F j, Y');
             $variables['reviewYear'] = date('Y');
+            $variables['acceptanceDate'] = date('F j, Y');
+            $variables['publicationDate'] = date('F j, Y');
+            $variables['publicationYear'] = date('Y');
             $variables['certificateCode'] = 'PREVIEW12345';
             $variables['certificateNumber'] = 'ACM-REV-' . date('Y') . '-000001';
             $variables['dateIssued'] = date('F j, Y');
@@ -735,10 +963,18 @@ class CertificateGenerator {
             if ($this->context) {
                 $variables['journalName'] = $this->getContextName($this->context);
                 $variables['journalAcronym'] = $this->getContextAcronym($this->context);
+                $variables['journalIssn'] = $this->getContextIssn($this->context) ?: '2410-1234';
+                $variables['publisher'] = $this->getContextPublisher($this->context) ?: 'Academic Publishing Press';
+                $variables['journalUrl'] = $this->getContextUrl($this->context);
             } else {
                 $variables['journalName'] = 'Sample Journal Name';
                 $variables['journalAcronym'] = 'SJN';
+                $variables['journalIssn'] = '2410-1234';
+                $variables['publisher'] = 'Academic Publishing Press';
+                $variables['journalUrl'] = 'https://journal.example.org';
             }
+            $variables['articleUrl'] = rtrim($variables['journalUrl'], '/') . '/article/view/12345';
+            $variables['verifyUrl'] = rtrim($variables['journalUrl'], '/') . '/certificate/verify/PREVIEW12345';
         } else {
             // Use real data
             // Reviewer information
@@ -773,6 +1009,11 @@ class CertificateGenerator {
                         $variables['reviewerName'] = trim($dbNames['givenName'] . ' ' . $dbNames['familyName']);
                     }
                 }
+                $variables['recipientName'] = $variables['reviewerName'];
+                $variables['orcid'] = $this->getUserOrcid($this->reviewer);
+                $variables['orcidUrl'] = $this->formatOrcidUrl($variables['orcid']);
+                $variables['affiliation'] = $this->getUserAffiliation($this->reviewer);
+                $variables['country'] = method_exists($this->reviewer, 'getCountry') ? (string) $this->reviewer->getCountry() : '';
             }
 
             // Submission information - OJS 3.5 compatibility
@@ -815,12 +1056,29 @@ class CertificateGenerator {
                         $variables['publicationYear'] = date('Y', strtotime($publicationDate));
                     }
                 }
+
+                $pubMeta = $this->getPublicationMetadata((int) $this->submission->getId());
+                $variables['sectionName'] = $pubMeta['sectionName'];
+                $variables['doi'] = $pubMeta['doi'];
+                $variables['doiUrl'] = $this->formatDoiUrl($pubMeta['doi']);
+                $variables['issueDetails'] = $pubMeta['issueDetails'];
+                $variables['pages'] = $pubMeta['pages'];
+                $articleSlug = $pubMeta['urlPath'] !== '' ? $pubMeta['urlPath'] : (string) $this->submission->getId();
+                if ($this->context) {
+                    $jUrl = $this->getContextUrl($this->context);
+                    if ($jUrl !== '' && $articleSlug !== '') {
+                        $variables['articleUrl'] = rtrim($jUrl, '/') . '/article/view/' . $articleSlug;
+                    }
+                }
             }
 
             // Context information
             if ($this->context) {
                 $variables['journalName'] = $this->getContextName($this->context);
                 $variables['journalAcronym'] = $this->getContextAcronym($this->context);
+                $variables['journalIssn'] = $this->getContextIssn($this->context);
+                $variables['publisher'] = $this->getContextPublisher($this->context);
+                $variables['journalUrl'] = $this->getContextUrl($this->context);
             }
 
 
@@ -831,6 +1089,15 @@ class CertificateGenerator {
                     $variables['reviewDate'] = date('F j, Y', strtotime($dateCompleted));
                     $variables['reviewYear'] = date('Y', strtotime($dateCompleted));
                 }
+                if (method_exists($this->reviewAssignment, 'getRound') && $this->reviewAssignment->getRound()) {
+                    $variables['reviewRound'] = 'Round ' . (int) $this->reviewAssignment->getRound();
+                }
+                if ($this->reviewer && $this->context) {
+                    $variables['reviewCount'] = (string) $this->getCompletedReviewCount(
+                        (int) $this->reviewer->getId(),
+                        (int) $this->context->getId()
+                    );
+                }
             }
 
             // Certificate information
@@ -839,7 +1106,13 @@ class CertificateGenerator {
                 if ($this->certificate->getCertificateNumber()) {
                     $variables['certificateNumber'] = $this->certificate->getCertificateNumber();
                 }
+                if ($this->certificate->getRoleType()) {
+                    $variables['roleType'] = $this->certificate->getRoleType();
+                }
                 $variables['dateIssued'] = date('F j, Y', strtotime($this->certificate->getDateIssued()));
+                if (!empty($variables['journalUrl']) && !empty($variables['certificateCode'])) {
+                    $variables['verifyUrl'] = rtrim($variables['journalUrl'], '/') . '/certificate/verify/' . $variables['certificateCode'];
+                }
             }
         }
 
@@ -851,17 +1124,37 @@ class CertificateGenerator {
     }
 
     /**
-     * Replace variables in template text
+     * Replace variables in template text (supports {{?var}}...{{/var}} optional blocks).
      * @param $text string
      * @param $variables array
      * @return string
-     */ 
+     */
     private function replaceVariables($text, $variables) {
-        foreach ($variables as $key => $value) {
-            $text = str_replace('{{$' . $key . '}}', $value, $text);
-            $text = str_replace('{$' . $key . '}', $value, $text);
+        $text = (string) $text;
+        $maxPasses = 3;
+        while ($maxPasses-- > 0 && strpos($text, '{{?') !== false) {
+            $next = preg_replace_callback(
+                '/\{\{\?([a-zA-Z0-9_]+)\}\}(.*?)\{\{\/\1\}\}/s',
+                function ($matches) use ($variables) {
+                    $key = $matches[1];
+                    $val = isset($variables[$key]) ? trim((string) $variables[$key]) : '';
+                    return $val !== '' ? $matches[2] : '';
+                },
+                $text
+            );
+            if ($next === null || $next === $text) {
+                break;
+            }
+            $text = $next;
         }
-        return $text;
+
+        foreach ($variables as $key => $value) {
+            $text = str_replace('{{$' . $key . '}}', (string) $value, $text);
+            $text = str_replace('{$' . $key . '}', (string) $value, $text);
+        }
+
+        $text = preg_replace("/\n{3,}/", "\n\n", $text);
+        return trim((string) $text);
     }
 
     /**
@@ -1248,5 +1541,461 @@ class CertificateGenerator {
             error_log('AcademicCertificate: DB title fallback failed: ' . $e->getMessage());
         }
         return '';
+    }
+
+    /**
+     * Validate that an uploaded asset path stays within OJS files/journals/.
+     */
+    private function resolveSafeJournalAssetPath(?string $path): ?string {
+        if (!$path) {
+            return null;
+        }
+        if (class_exists('PKP\core\Core')) {
+            $baseDir = \PKP\core\Core::getBaseDir();
+        } elseif (class_exists('Core')) {
+            $baseDir = \Core::getBaseDir();
+        } else {
+            $baseDir = dirname(__FILE__, 6);
+        }
+        $allowedDir = realpath($baseDir . '/files/journals/');
+        $realPath = realpath($path);
+        if ($realPath === false || $allowedDir === false || strpos($realPath, $allowedDir) !== 0) {
+            return null;
+        }
+        return $realPath;
+    }
+
+    /**
+     * Render optional signature and journal seal image overlays using layout coordinates.
+     *
+     * @param \TCPDF $pdf
+     */
+    private function renderOverlayImages($pdf): void {
+        $layout = $this->getLayoutForCurrentType();
+        $pageW = $pdf->getPageWidth();
+        $pageH = $pdf->getPageHeight();
+
+        $overlays = array(
+            'signature' => $this->getTemplateSetting('signatureImage'),
+            'seal' => $this->getTemplateSetting('sealImage'),
+        );
+
+        foreach ($overlays as $block => $rawPath) {
+            $realPath = $this->resolveSafeJournalAssetPath($rawPath ? (string) $rawPath : null);
+            if (!$realPath || !file_exists($realPath)) {
+                continue;
+            }
+            $cfg = $layout[$block] ?? array();
+            if (isset($cfg['visible']) && !$cfg['visible']) {
+                continue;
+            }
+            $x = CertificateLayout::percentToUnits($pageW, $cfg['x'] ?? ($block === 'seal' ? 12 : 66));
+            $y = CertificateLayout::percentToUnits($pageH, $cfg['y'] ?? 72);
+            $w = CertificateLayout::percentToUnits($pageW, $cfg['w'] ?? ($block === 'seal' ? 12 : 18));
+            $h = CertificateLayout::percentToUnits($pageH, $cfg['h'] ?? ($block === 'seal' ? 12 : 10));
+
+            try {
+                $pdf->Image($realPath, $x, $y, $w, $h, '', '', '', true, 150, '', false, false, 0, 'CM', false, false);
+            } catch (\Throwable $e) {
+                error_log('AcademicCertificate: Failed rendering ' . $block . ' image: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Retrieve a user's affiliation (localized or DB fallback).
+     */
+    private function getUserAffiliation($user): string {
+        if (!$user) {
+            return '';
+        }
+        $locale = $this->getEffectiveLocale();
+        if (method_exists($user, 'getAffiliation')) {
+            $aff = trim((string) $user->getAffiliation($locale));
+            if ($aff !== '') {
+                return $aff;
+            }
+        }
+        if (method_exists($user, 'getLocalizedAffiliation')) {
+            $aff = trim((string) $user->getLocalizedAffiliation());
+            if ($aff !== '') {
+                return $aff;
+            }
+        }
+        try {
+            $dao = CertificateDAO::getRegistered();
+            if ($dao && method_exists($user, 'getId')) {
+                $rows = $dao->retrieve(
+                    'SELECT setting_value FROM user_settings ' .
+                    'WHERE user_id = ? AND setting_name = ? AND setting_value IS NOT NULL AND setting_value != ? ' .
+                    'ORDER BY CASE WHEN locale = ? THEN 0 ELSE 1 END, locale LIMIT 1',
+                    array((int) $user->getId(), 'affiliation', '', $locale)
+                );
+                $row = $rows ? $rows->current() : null;
+                if ($row) {
+                    $row = (array) $row;
+                    return trim(strip_tags((string) ($row['setting_value'] ?? '')));
+                }
+            }
+        } catch (\Throwable $e) {
+            // ignore
+        }
+        return '';
+    }
+
+    /**
+     * Retrieve journal ISSN (onlineIssn preferred, printIssn fallback).
+     */
+    private function getContextIssn($context): string {
+        if (!$context || !method_exists($context, 'getData')) {
+            return '';
+        }
+        $online = trim((string) $context->getData('onlineIssn'));
+        $print = trim((string) $context->getData('printIssn'));
+        if ($online !== '' && $print !== '' && $online !== $print) {
+            return $online . ' (Online) / ' . $print . ' (Print)';
+        }
+        return $online !== '' ? $online : $print;
+    }
+
+    /**
+     * Retrieve publisher institution from context settings.
+     */
+    private function getContextPublisher($context): string {
+        if (!$context || !method_exists($context, 'getData')) {
+            return '';
+        }
+        return trim(strip_tags((string) $context->getData('publisherInstitution')));
+    }
+
+    /**
+     * Build public journal URL.
+     */
+    private function getContextUrl($context): string {
+        try {
+            $request = Application::get()->getRequest();
+            $baseUrl = rtrim((string) $request->getBaseUrl(), '/');
+            $path = $context && method_exists($context, 'getPath') ? ltrim((string) $context->getPath(), '/') : '';
+            if ($baseUrl !== '' && $path !== '') {
+                return $baseUrl . '/index.php/' . $path;
+            }
+        } catch (\Throwable $e) {
+            // ignore
+        }
+        return '';
+    }
+
+    /**
+     * Retrieve section name, DOI, issue citation, and page range for a submission's current publication.
+     *
+     * @return array{sectionName:string,doi:string,issueDetails:string,pages:string}
+     */
+    private function getPublicationMetadata(int $submissionId): array {
+        $meta = array(
+            'sectionName' => '',
+            'doi' => '',
+            'issueDetails' => '',
+            'pages' => '',
+            'urlPath' => '',
+        );
+        if ($submissionId < 1) {
+            return $meta;
+        }
+        try {
+            $dao = CertificateDAO::getRegistered();
+            if (!$dao) {
+                return $meta;
+            }
+            $locale = $this->getEffectiveLocale();
+            $pubRows = $dao->retrieve(
+                'SELECT p.publication_id, p.section_id, p.doi_id, p.url_path, d.doi
+                 FROM submissions s
+                 INNER JOIN publications p ON p.publication_id = s.current_publication_id
+                 LEFT JOIN dois d ON p.doi_id = d.doi_id
+                 WHERE s.submission_id = ? LIMIT 1',
+                array($submissionId)
+            );
+            $pub = $pubRows ? $pubRows->current() : null;
+            if (!$pub) {
+                return $meta;
+            }
+            $pub = (array) $pub;
+            $pubId = (int) ($pub['publication_id'] ?? 0);
+            $sectionId = (int) ($pub['section_id'] ?? 0);
+            if (!empty($pub['doi'])) {
+                $meta['doi'] = trim((string) $pub['doi']);
+            }
+            if (!empty($pub['url_path'])) {
+                $meta['urlPath'] = trim((string) $pub['url_path']);
+            }
+
+            if ($sectionId > 0) {
+                $secRows = $dao->retrieve(
+                    'SELECT setting_value FROM section_settings
+                     WHERE section_id = ? AND setting_name = ? AND setting_value IS NOT NULL AND setting_value != ?
+                     ORDER BY CASE WHEN locale = ? THEN 0 ELSE 1 END, locale LIMIT 1',
+                    array($sectionId, 'title', '', $locale)
+                );
+                $sec = $secRows ? $secRows->current() : null;
+                if ($sec) {
+                    $sec = (array) $sec;
+                    $meta['sectionName'] = trim(strip_tags((string) ($sec['setting_value'] ?? '')));
+                }
+            }
+
+            if ($pubId > 0) {
+                $psRows = $dao->retrieve(
+                    'SELECT setting_name, setting_value FROM publication_settings
+                     WHERE publication_id = ? AND setting_name IN (?, ?)',
+                    array($pubId, 'pages', 'issueId')
+                );
+                $issueId = 0;
+                foreach ($psRows as $r) {
+                    $r = (array) $r;
+                    if ($r['setting_name'] === 'pages') {
+                        $meta['pages'] = trim((string) $r['setting_value']);
+                    } elseif ($r['setting_name'] === 'issueId') {
+                        $issueId = (int) $r['setting_value'];
+                    }
+                }
+                if ($issueId > 0) {
+                    $issRows = $dao->retrieve(
+                        'SELECT volume, number, year FROM issues WHERE issue_id = ? LIMIT 1',
+                        array($issueId)
+                    );
+                    $iss = $issRows ? $issRows->current() : null;
+                    if ($iss) {
+                        $iss = (array) $iss;
+                        $parts = array();
+                        if (!empty($iss['volume'])) {
+                            $parts[] = 'Vol. ' . $iss['volume'];
+                        }
+                        if (!empty($iss['number'])) {
+                            $parts[] = 'No. ' . $iss['number'];
+                        }
+                        $label = implode(', ', $parts);
+                        if (!empty($iss['year'])) {
+                            $label .= ($label !== '' ? ' ' : '') . '(' . $iss['year'] . ')';
+                        }
+                        $meta['issueDetails'] = trim($label);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('AcademicCertificate: getPublicationMetadata failed: ' . $e->getMessage());
+        }
+        return $meta;
+    }
+
+    /**
+     * Count completed reviews for a reviewer in the given journal context.
+     */
+    private function getCompletedReviewCount(int $reviewerId, int $contextId): int {
+        if ($reviewerId < 1 || $contextId < 1) {
+            return 0;
+        }
+        try {
+            $dao = CertificateDAO::getRegistered();
+            if (!$dao) {
+                return 0;
+            }
+            $rows = $dao->retrieve(
+                'SELECT COUNT(*) AS cnt FROM review_assignments ra
+                 INNER JOIN submissions s ON ra.submission_id = s.submission_id
+                 WHERE ra.reviewer_id = ? AND s.context_id = ? AND ra.date_completed IS NOT NULL',
+                array($reviewerId, $contextId)
+            );
+            $row = $rows ? $rows->current() : null;
+            if ($row) {
+                $row = (array) $row;
+                return (int) ($row['cnt'] ?? 0);
+            }
+        } catch (\Throwable $e) {
+            // ignore
+        }
+        return 0;
+    }
+
+    /**
+     * Retrieve a user's ORCID iD (stripped to clean URI/ID if set).
+     */
+    private function getUserOrcid($user): string {
+        if (!$user) {
+            return '';
+        }
+        if (method_exists($user, 'getOrcid')) {
+            $orcid = trim((string) $user->getOrcid());
+            if ($orcid !== '') {
+                return $orcid;
+            }
+        }
+        if (method_exists($user, 'getData')) {
+            $orcid = trim((string) $user->getData('orcid'));
+            if ($orcid !== '') {
+                return $orcid;
+            }
+        }
+        try {
+            $dao = CertificateDAO::getRegistered();
+            if ($dao && method_exists($user, 'getId')) {
+                $rows = $dao->retrieve(
+                    'SELECT setting_value FROM user_settings WHERE user_id = ? AND setting_name = ? LIMIT 1',
+                    array((int) $user->getId(), 'orcid')
+                );
+                $row = $rows ? $rows->current() : null;
+                if ($row) {
+                    $row = (array) $row;
+                    return trim((string) ($row['setting_value'] ?? ''));
+                }
+            }
+        } catch (\Throwable $e) {
+            // ignore
+        }
+        return '';
+    }
+
+    /**
+     * Normalize an ORCID iD or URL into a full https://orcid.org/... URL.
+     */
+    private function formatOrcidUrl(string $orcid): string {
+        $orcid = trim($orcid);
+        if ($orcid === '') {
+            return '';
+        }
+        if (preg_match('#^https?://#i', $orcid)) {
+            return $orcid;
+        }
+        return 'https://orcid.org/' . ltrim($orcid, '/');
+    }
+
+    /**
+     * Normalize a DOI string or URL into a full https://doi.org/... URL.
+     */
+    private function formatDoiUrl(string $doi): string {
+        $doi = trim($doi);
+        if ($doi === '') {
+            return '';
+        }
+        if (preg_match('#^https?://#i', $doi)) {
+            return $doi;
+        }
+        return 'https://doi.org/' . ltrim($doi, '/');
+    }
+
+    /**
+     * Generate a consolidated Annual Peer Review Summary PDF for all completed reviews in a year.
+     *
+     * @param object $reviewer
+     * @param object $context
+     * @param int $year
+     * @param array<int,array<string,string>> $reviews Each item: ['date' => ..., 'title' => ..., 'code' => ...]
+     * @param bool $hideTitles
+     * @return string PDF binary
+     */
+    public function generateAnnualSummaryPDF($reviewer, $context, int $year, array $reviews, bool $hideTitles = true): string {
+        self::ensureTCPDF();
+
+        $this->reviewer = $reviewer;
+        $this->context = $context;
+
+        $orientation = $this->getTemplateSetting('pageOrientation', 'L');
+        if (!in_array($orientation, array('P', 'L'), true)) {
+            $orientation = 'L';
+        }
+        $pdf = new \TCPDF($orientation, PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
+        $pdf->SetCreator('Academic Certificate Manager for OJS');
+        $pdf->SetAuthor($this->getContextName($context));
+        $pdf->SetTitle('Annual Peer Review Certificate - ' . $year);
+        $pdf->setPrintHeader(false);
+        $pdf->setPrintFooter(false);
+        $pdf->SetMargins(18, 18, 18);
+        $pdf->SetAutoPageBreak(false);
+        $pdf->AddPage();
+
+        $this->applyPresetDesign($pdf);
+        $this->applyBackground($pdf);
+        $this->applyTemplateSettings($pdf);
+
+        $reviewerName = $reviewer ? trim((string) $reviewer->getFullName()) : '';
+        if ($reviewerName === '' && $reviewer && method_exists($reviewer, 'getId')) {
+            $reviewerName = $this->getReviewerNameFromDB((int) $reviewer->getId());
+        }
+        $journalName = $this->getContextName($context);
+        $count = count($reviews);
+
+        $needsUnicode = $this->containsNonLatin($reviewerName) || $this->containsNonLatin($journalName);
+        if (!$needsUnicode && !$hideTitles) {
+            foreach ($reviews as $rev) {
+                if ($this->containsNonLatin((string) ($rev['title'] ?? ''))) {
+                    $needsUnicode = true;
+                    break;
+                }
+            }
+        }
+        $font = $needsUnicode ? 'dejavusans' : $this->getTemplateSetting('fontFamily', 'dejavusans');
+        if (!in_array($font, array('helvetica', 'times', 'courier', 'dejavusans'), true)) {
+            $font = 'dejavusans';
+        }
+        $this->effectiveFont = $font;
+
+        $pageW = $pdf->getPageWidth();
+        $baseSize = max(10, min(16, (int) $this->getTemplateSetting('fontSize', 12)));
+        $preset = $this->getActivePreset();
+        if ($preset && isset($preset['accentColor'])) {
+            $pdf->SetTextColor($preset['accentColor'][0], $preset['accentColor'][1], $preset['accentColor'][2]);
+        }
+
+        $pdf->SetFont($font, 'B', round($baseSize * 1.85));
+        $pdf->SetXY(15, 22);
+        $pdf->Cell($pageW - 30, 10, 'ANNUAL CERTIFICATE OF PEER REVIEW', 0, 1, 'C');
+
+        $r = max(0, min(255, (int) $this->getTemplateSetting('textColorR', 0)));
+        $g = max(0, min(255, (int) $this->getTemplateSetting('textColorG', 0)));
+        $b = max(0, min(255, (int) $this->getTemplateSetting('textColorB', 0)));
+        $pdf->SetTextColor($r, $g, $b);
+
+        $pdf->SetFont($font, '', round($baseSize * 1.08));
+        $pdf->SetXY(20, 42);
+        $intro = sprintf(
+            "This certifies that %s completed %d peer review(s) for %s during %d.",
+            $reviewerName,
+            $count,
+            $journalName,
+            $year
+        );
+        $pdf->MultiCell($pageW - 40, 7, $intro, 0, 'C');
+
+        $y = 64;
+        $pdf->SetFont($font, '', round($baseSize * 0.85));
+        $maxRows = min(10, $count);
+        for ($i = 0; $i < $maxRows; $i++) {
+            $item = $reviews[$i];
+            $line = ($i + 1) . '. ' . ($item['date'] ?? '');
+            if (!$hideTitles && !empty($item['title'])) {
+                $title = strip_tags((string) $item['title']);
+                if (strlen($title) > 75) {
+                    $title = substr($title, 0, 72) . '...';
+                }
+                $line .= ' — ' . $title;
+            }
+            if (!empty($item['code'])) {
+                $line .= ' [' . $item['code'] . ']';
+            }
+            $pdf->SetXY(24, $y);
+            $pdf->Cell($pageW - 48, 6, $line, 0, 1, 'L');
+            $y += 7.5;
+        }
+        if ($count > $maxRows) {
+            $pdf->SetXY(24, $y);
+            $pdf->Cell($pageW - 48, 6, sprintf('... and %d additional completed review(s) in %d.', $count - $maxRows, $year), 0, 1, 'L');
+        }
+
+        $this->renderOverlayImages($pdf);
+
+        $pdf->SetFont($font, 'I', round($baseSize * 0.8));
+        $pdf->SetXY(20, $pdf->getPageHeight() - 24);
+        $pdf->Cell($pageW - 40, 6, $journalName . ' · Issued ' . date('F j, Y'), 0, 0, 'C');
+
+        return $pdf->Output('annual_review_certificate_' . $year . '.pdf', 'S');
     }
 }

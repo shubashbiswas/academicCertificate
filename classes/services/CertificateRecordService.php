@@ -129,6 +129,57 @@ class CertificateRecordService {
     }
 
     /**
+     * Build a new editorial service certificate (not yet persisted).
+     *
+     * When $submissionId is 0 (general journal editorial service), stores
+     * review_id as -abs($userId) so each editor has a unique slot under
+     * rc_type_review_uidx (certificate_type, review_id).
+     *
+     * @param object $plugin
+     * @param int $userId Recipient editor user ID
+     * @param int $submissionId Optional handled submission ID (0 for general service)
+     * @param int $contextId
+     * @param string|null $locale
+     * @param string|null $roleType Editorial role title (e.g. Journal Editor)
+     * @return Certificate
+     */
+    public static function createEditorCertificate($plugin, $userId, $submissionId, $contextId, $locale = null, $roleType = null) {
+        require_once(dirname(__DIR__) . '/Certificate.php');
+
+        $userId = (int) $userId;
+        $submissionId = max(0, (int) $submissionId);
+        $storageReviewId = $submissionId > 0
+            ? Certificate::getStorageReviewId($submissionId, Certificate::TYPE_EDITOR)
+            : -abs($userId);
+
+        $now = self::getCurrentTimestamp();
+        $certificate = new Certificate();
+        $certificate->setCertificateType(Certificate::TYPE_EDITOR);
+        $certificate->setStatus(Certificate::STATUS_VALID);
+        $certificate->setUserId($userId);
+        $certificate->setReviewerId($userId);
+        $certificate->setSubmissionId($submissionId);
+        $certificate->setReviewId($storageReviewId);
+        $certificate->setContextId((int) $contextId);
+        $certificate->setDateIssued($now);
+        $certificate->setGeneratedAt($now);
+        $certificate->setCertificateCode(Certificate::generateCode());
+        $certificate->setDownloadCount(0);
+
+        if ($roleType !== null && trim((string) $roleType) !== '') {
+            $certificate->setRoleType(trim((string) $roleType));
+        }
+        if ($locale) {
+            $certificate->setLocale($locale);
+        }
+
+        $generator = new CertificateNumberGenerator($plugin, (int) $contextId);
+        $certificate->setCertificateNumber($generator->generate(Certificate::TYPE_EDITOR));
+
+        return $certificate;
+    }
+
+    /**
      * @return string
      */
     public static function getCurrentTimestamp() {

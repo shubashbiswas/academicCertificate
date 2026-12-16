@@ -70,6 +70,27 @@ class CertificateLayout {
                 'fontScale' => 0.667,
                 'visible' => true,
             ),
+            'qr' => array(
+                'x' => 84,
+                'y' => 76,
+                'w' => 11,
+                'h' => 15,
+                'visible' => true,
+            ),
+            'signature' => array(
+                'x' => 66,
+                'y' => 72,
+                'w' => 18,
+                'h' => 10,
+                'visible' => false,
+            ),
+            'seal' => array(
+                'x' => 12,
+                'y' => 72,
+                'w' => 12,
+                'h' => 12,
+                'visible' => false,
+            ),
         );
     }
 

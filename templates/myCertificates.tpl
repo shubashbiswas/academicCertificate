@@ -10,14 +10,37 @@
 		<h1>{translate key="plugins.generic.academicCertificate.myCertificates.title"}</h1>
 		<p>{translate key="plugins.generic.academicCertificate.myCertificates.description"}</p>
 
-		<form class="certificate-type-filter" method="get" action="{url page="certificate" op="myCertificates"}">
-			<label for="typeFilter">{translate key="plugins.generic.academicCertificate.myCertificates.filterType"}</label>
-			<select name="type" id="typeFilter" onchange="this.form.submit()">
-				{foreach from=$certificateTypeOptions key=typeKey item=typeLabel}
-					<option value="{$typeKey|escape}" {if $typeFilter == $typeKey}selected{/if}>{$typeLabel|escape}</option>
-				{/foreach}
-			</select>
-		</form>
+		<div class="certificate-toolbar-row">
+			<form class="certificate-type-filter" method="get" action="{url page="certificate" op="myCertificates"}">
+				<label for="typeFilter">{translate key="plugins.generic.academicCertificate.myCertificates.filterType"}</label>
+				<select name="type" id="typeFilter" onchange="this.form.submit()">
+					{foreach from=$certificateTypeOptions key=typeKey item=typeLabel}
+						<option value="{$typeKey|escape}" {if $typeFilter == $typeKey}selected{/if}>{$typeLabel|escape}</option>
+					{/foreach}
+				</select>
+			</form>
+
+			<div class="certificate-bulk-actions">
+				{if $hasDownloadableZip}
+					<a href="{url page="certificate" op="downloadAllZip"}" class="certificate-download-btn">
+						{translate key="plugins.generic.academicCertificate.myCertificates.downloadAllZip"}
+					</a>
+				{/if}
+				{if $reviewYears && $reviewYears|@count > 0}
+					<form class="certificate-annual-form" method="get" action="{url page="certificate" op="downloadAnnualSummary"}" target="_blank">
+						<label for="annualYear">{translate key="plugins.generic.academicCertificate.myCertificates.annualSummaryLabel"}</label>
+						<select name="year" id="annualYear">
+							{foreach from=$reviewYears item=yr}
+								<option value="{$yr|escape}">{$yr|escape}</option>
+							{/foreach}
+						</select>
+						<button type="submit" class="certificate-verify-link">
+							{translate key="plugins.generic.academicCertificate.myCertificates.downloadAnnualSummary"}
+						</button>
+					</form>
+				{/if}
+			</div>
+		</div>
 
 		{if $certificates|@count > 0}
 			<table class="certificate-list-table">
@@ -74,6 +97,11 @@
 								{if $cert.verifyUrl}
 									<a href="{$cert.verifyUrl|escape}" class="certificate-verify-link" target="_blank" rel="noopener">
 										{translate key="plugins.generic.academicCertificate.myCertificates.verifyLink"}
+									</a>
+								{/if}
+								{if $cert.linkedInUrl}
+									<a href="{$cert.linkedInUrl|escape}" class="certificate-linkedin-link" target="_blank" rel="noopener">
+										{translate key="plugins.generic.academicCertificate.myCertificates.addToLinkedIn"}
 									</a>
 								{/if}
 							</td>

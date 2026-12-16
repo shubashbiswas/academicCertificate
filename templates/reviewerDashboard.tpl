@@ -20,6 +20,12 @@
 			<span class="fa fa-download" style="margin-right: 5px;"></span>
 			{translate key="plugins.generic.academicCertificate.downloadCertificate"}
 		</a>
+		{if $verifyUrl}
+			<a href="{$verifyUrl|escape}" class="pkp_button certificate-verify-button" target="_blank" rel="noopener" style="display: inline-block; margin-top: 10px; margin-left: 8px; padding: 10px 16px; background: #ffffff; color: #0066cc; border: 1px solid #0066cc; text-decoration: none; border-radius: 3px;">
+				<span class="fa fa-check-circle" style="margin-right: 5px;"></span>
+				{translate key="plugins.generic.academicCertificate.verify.button"}
+			</a>
+		{/if}
 		{if !$certificateExists}
 			<p class="description" style="margin-top: 10px; font-size: 0.9em; color: #666;">
 				{translate key="plugins.generic.academicCertificate.certificateWillBeGenerated"}

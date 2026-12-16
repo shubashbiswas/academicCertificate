@@ -53,7 +53,7 @@ class CertificateHandler extends Handler {
                 ROLE_ID_MANAGER,
                 ROLE_ID_SITE_ADMIN,
             );
-            $this->addRoleAssignment($myCertificatesRoles, array('myCertificates', 'download', 'downloadCertificate', 'downloadAcceptance', 'downloadAuthor'));
+            $this->addRoleAssignment($myCertificatesRoles, array('myCertificates', 'download', 'downloadCertificate', 'downloadAcceptance', 'downloadAuthor', 'downloadAllZip', 'downloadAnnualSummary'));
             $this->addRoleAssignment(
                 array(ROLE_ID_REVIEWER, ROLE_ID_SUB_EDITOR, ROLE_ID_MANAGER, ROLE_ID_SITE_ADMIN),
                 array('preview')
@@ -71,7 +71,7 @@ class CertificateHandler extends Handler {
                 Role::ROLE_ID_MANAGER,
                 Role::ROLE_ID_SITE_ADMIN,
             );
-            $this->addRoleAssignment($myCertificatesRoles, array('myCertificates', 'download', 'downloadCertificate', 'downloadAcceptance', 'downloadAuthor'));
+            $this->addRoleAssignment($myCertificatesRoles, array('myCertificates', 'download', 'downloadCertificate', 'downloadAcceptance', 'downloadAuthor', 'downloadAllZip', 'downloadAnnualSummary'));
             $this->addRoleAssignment(
                 array(Role::ROLE_ID_REVIEWER, Role::ROLE_ID_SUB_EDITOR, Role::ROLE_ID_MANAGER, Role::ROLE_ID_SITE_ADMIN),
                 array('preview')
@@ -404,53 +404,70 @@ class CertificateHandler extends Handler {
                 }
 
                 if ($certificate) {
+                    $certType = $certificate->getCertificateType() ?: \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_REVIEWER;
+                    $typeLabel = __('plugins.generic.academicCertificate.certificateType.' . $certType);
+                    $templateMgr->assign('certificateNumber', $certificate->getCertificateNumber() ?: '');
+                    $templateMgr->assign('certificateTypeLabel', $typeLabel);
+
                     if ($certificate->isRevoked()) {
                         $templateMgr->assign('isValid', false);
                         $templateMgr->assign('isRevoked', true);
                     } else {
-                    // Get reviewer and context information - OJS 3.3 compatibility
-                    if (class_exists('APP\facades\Repo')) {
-                        $reviewer = \APP\facades\Repo::user()->get($certificate->getReviewerId());
-                    } else {
-                        $userDao = DAORegistry::getDAO('UserDAO');
-                        $reviewer = $userDao->getById($certificate->getReviewerId());
-                    }
+                        $recipientId = (int) ($certificate->getUserId() ?: $certificate->getReviewerId());
+                        if (class_exists('APP\facades\Repo')) {
+                            $recipient = \APP\facades\Repo::user()->get($recipientId);
+                        } else {
+                            $userDao = DAORegistry::getDAO('UserDAO');
+                            $recipient = $userDao->getById($recipientId);
+                        }
 
-                    // OJS 3.4+/3.3 compatibility
-                    if (class_exists('APP\core\Application')) {
-                        $contextDao = Application::getContextDAO();
-                    } else {
-                        $contextDao = \Application::getContextDAO();
-                    }
-                    $certContext = $contextDao->getById($certificate->getContextId());
+                        if (class_exists('APP\core\Application')) {
+                            $contextDao = Application::getContextDAO();
+                        } else {
+                            $contextDao = \Application::getContextDAO();
+                        }
+                        $certContext = $contextDao->getById($certificate->getContextId());
 
-                    if ($reviewer && $certContext) {
-                        // Assign valid certificate data to template
-                        $templateMgr->assign('isValid', true);
-                        $templateMgr->assign('reviewerName', $reviewer->getFullName());
-                        // Use review completion date (matches PDF content), fall back to certificate issuance date.
-                        // date_issued is the DB row creation time which may be identical for batch-generated certs.
-                        $displayDate = $certificate->getDateIssued();
-                        $reviewId = $certificate->getReviewId();
-                        if ($reviewId) {
-                            $raResult = $certificateDao->retrieve(
-                                'SELECT date_completed FROM review_assignments WHERE review_id = ?',
-                                array((int) $reviewId)
-                            );
-                            $raRow = $raResult->current();
-                            if ($raRow) {
-                                $raRow = (array) $raRow;
-                                if (!empty($raRow['date_completed'])) {
-                                    $displayDate = $raRow['date_completed'];
+                        if ($recipient && $certContext) {
+                            $templateMgr->assign('isValid', true);
+                            $templateMgr->assign('isRevoked', false);
+                            $templateMgr->assign('reviewerName', $recipient->getFullName());
+                            $templateMgr->assign('recipientName', $recipient->getFullName());
+
+                            $displayDate = $certificate->getDateIssued();
+                            $reviewId = $certificate->getReviewId();
+                            if ($certType === \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_REVIEWER && $reviewId) {
+                                $raResult = $certificateDao->retrieve(
+                                    'SELECT date_completed FROM review_assignments WHERE review_id = ?',
+                                    array((int) $reviewId)
+                                );
+                                $raRow = $raResult ? $raResult->current() : null;
+                                if ($raRow) {
+                                    $raRow = (array) $raRow;
+                                    if (!empty($raRow['date_completed'])) {
+                                        $displayDate = $raRow['date_completed'];
+                                    }
                                 }
                             }
+                            $formattedDate = $displayDate ? date('F j, Y', strtotime($displayDate)) : '';
+                            $templateMgr->assign('dateIssued', $formattedDate);
+                            $templateMgr->assign('journalName', $certContext->getLocalizedName());
+
+                            $submissionTitle = '';
+                            $submissionId = (int) $certificate->getSubmissionId();
+                            $hideReviewerTitle = $this->getBoolPluginSetting(
+                                $this->getPlugin(),
+                                (int) $certContext->getId(),
+                                'hideReviewerSubmissionTitle',
+                                true
+                            );
+                            if ($submissionId > 0 && ($certType !== \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_REVIEWER || !$hideReviewerTitle)) {
+                                $submissionTitle = $this->getSubmissionTitleForListing($certificateDao, $submissionId, $this->getCurrentLocale());
+                            }
+                            $templateMgr->assign('submissionTitle', $submissionTitle);
+                        } else {
+                            $templateMgr->assign('isValid', false);
                         }
-                        $formattedDate = date('F j, Y', strtotime($displayDate));
-                        $templateMgr->assign('dateIssued', $formattedDate);
-                        $templateMgr->assign('journalName', $certContext->getLocalizedName());
-                    } else {
-                        $templateMgr->assign('isValid', false);
-                    }
                     }
                 } else {
                     // Invalid certificate
@@ -515,8 +532,18 @@ class CertificateHandler extends Handler {
             )
         );
 
+        $reviewYears = $service->getCompletedReviewYears((int) $user->getId(), (int) $context->getId(), $certificateDao);
+        $issuedDownloadCount = 0;
+        foreach ($certificates as $item) {
+            if (!empty($item['certificateId']) && !empty($item['canDownload'])) {
+                $issuedDownloadCount++;
+            }
+        }
+
         $templateMgr = TemplateManager::getManager($request);
         $templateMgr->assign('certificates', $certificates);
+        $templateMgr->assign('reviewYears', $reviewYears);
+        $templateMgr->assign('hasDownloadableZip', class_exists('ZipArchive') && $issuedDownloadCount > 0);
         $templateMgr->assign('typeFilter', $typeFilter);
         $templateMgr->assign('certificateTypeOptions', array(
             '' => __('plugins.generic.academicCertificate.myCertificates.filterAll'),
@@ -617,6 +644,18 @@ class CertificateHandler extends Handler {
             $certificate->incrementDownloadCount();
             $certificateDao->updateObject($certificate);
             $this->generateAndOutputAuthorPDF($submissionId, $certificate, $context);
+            return;
+        }
+
+        if ($type === \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_EDITOR) {
+            if (!$this->getBoolPluginSetting($plugin, (int) $context->getId(), 'enableEditorCertificates', true)) {
+                http_response_code(403);
+                throw new Exception(__('plugins.generic.academicCertificate.error.certificateTypeNotAvailable'), 403);
+            }
+
+            $certificate->incrementDownloadCount();
+            $certificateDao->updateObject($certificate);
+            $this->generateAndOutputEditorPDF($certificate, $context);
             return;
         }
 
@@ -992,6 +1031,8 @@ class CertificateHandler extends Handler {
             'acceptanceBackgroundImage',
             'authorBackgroundImage',
             'editorBackgroundImage',
+            'signatureImage',
+            'sealImage',
             'headerText',
             'bodyTemplate',
             'footerText',
@@ -1370,6 +1411,246 @@ class CertificateHandler extends Handler {
 
         echo $pdfContent;
         exit;
+    }
+
+    /**
+     * Download all valid issued certificates for the current user as a ZIP archive.
+     */
+    public function downloadAllZip($args, $request) {
+        $user = $request->getUser();
+        $context = $request->getContext();
+        if (!$user || !$context) {
+            http_response_code(403);
+            throw new Exception('Access denied', 403);
+        }
+        if (!class_exists('ZipArchive')) {
+            http_response_code(500);
+            throw new Exception('ZIP extension is not available on this server.', 500);
+        }
+
+        $plugin = $this->getPlugin();
+        $dao = $plugin ? $plugin->getCertificateDao() : null;
+        if (!$dao) {
+            http_response_code(500);
+            throw new Exception('Internal error', 500);
+        }
+
+        $result = $dao->retrieve(
+            'SELECT * FROM reviewer_certificates
+             WHERE context_id = ? AND status != ? AND (user_id = ? OR reviewer_id = ?)
+             ORDER BY date_issued DESC LIMIT 100',
+            array((int) $context->getId(), \APP\plugins\generic\academicCertificate\classes\Certificate::STATUS_REVOKED, (int) $user->getId(), (int) $user->getId())
+        );
+
+        $certs = array();
+        if ($result) {
+            foreach ($result as $row) {
+                $certs[] = $dao->_fromRow((array) $row);
+            }
+        }
+        if (empty($certs)) {
+            http_response_code(404);
+            throw new Exception('No issued certificates found.', 404);
+        }
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'acm_zip_');
+        if ($tmpFile === false) {
+            http_response_code(500);
+            throw new Exception('Failed to allocate temporary archive.', 500);
+        }
+
+        try {
+            $zip = new \ZipArchive();
+            if ($zip->open($tmpFile, \ZipArchive::OVERWRITE) !== true) {
+                throw new Exception('Failed to create ZIP archive.', 500);
+            }
+            $added = 0;
+            foreach ($certs as $cert) {
+                try {
+                    $pdf = $this->renderCertificatePdfBinary($cert, $context, $dao);
+                    if ($pdf) {
+                        $label = ($cert->getCertificateNumber() ?: $cert->getCertificateCode());
+                        $safeName = preg_replace('/[^A-Za-z0-9_.-]/', '_', $cert->getCertificateType() . '_' . $label) . '.pdf';
+                        $zip->addFromString($safeName, $pdf);
+                        $added++;
+                    }
+                } catch (\Throwable $e) {
+                    error_log('AcademicCertificate ZIP skip cert ' . $cert->getCertificateId() . ': ' . $e->getMessage());
+                }
+            }
+            $zip->close();
+
+            if ($added === 0 || !file_exists($tmpFile)) {
+                http_response_code(404);
+                throw new Exception('No certificates could be packaged.', 404);
+            }
+
+            $filename = 'certificates_' . preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $context->getPath()) . '_' . date('Y-m-d') . '.zip';
+            header('Content-Type: application/zip');
+            header('Content-Disposition: attachment; filename="' . $filename . '"');
+            header('Content-Length: ' . filesize($tmpFile));
+            header('Cache-Control: private, max-age=0, must-revalidate');
+            readfile($tmpFile);
+            exit;
+        } finally {
+            if (file_exists($tmpFile)) {
+                @unlink($tmpFile);
+            }
+        }
+    }
+
+    /**
+     * Download consolidated Annual Peer Review Summary PDF for a given calendar year.
+     */
+    public function downloadAnnualSummary($args, $request) {
+        $user = $request->getUser();
+        $context = $request->getContext();
+        $year = isset($args[0]) ? (int) $args[0] : (int) $request->getUserVar('year');
+        if (!$user || !$context || $year < 1990 || $year > ((int) date('Y') + 1)) {
+            http_response_code(400);
+            throw new Exception('Invalid year or context.', 400);
+        }
+
+        $plugin = $this->getPlugin();
+        $dao = $plugin ? $plugin->getCertificateDao() : null;
+        if (!$dao) {
+            http_response_code(500);
+            throw new Exception('Internal error', 500);
+        }
+
+        $result = $dao->retrieve(
+            'SELECT rc.*, ra.date_completed
+             FROM reviewer_certificates rc
+             INNER JOIN submissions s ON rc.submission_id = s.submission_id
+             LEFT JOIN review_assignments ra ON rc.review_id = ra.review_id
+             WHERE rc.context_id = ? AND s.context_id = ?
+             AND rc.certificate_type = ?
+             AND rc.status != ?
+             AND (rc.user_id = ? OR rc.reviewer_id = ?)
+             AND YEAR(COALESCE(ra.date_completed, rc.date_issued)) = ?
+             ORDER BY COALESCE(ra.date_completed, rc.date_issued) ASC',
+            array(
+                (int) $context->getId(),
+                (int) $context->getId(),
+                \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_REVIEWER,
+                \APP\plugins\generic\academicCertificate\classes\Certificate::STATUS_REVOKED,
+                (int) $user->getId(),
+                (int) $user->getId(),
+                $year,
+            )
+        );
+
+        $hideTitle = $this->getBoolPluginSetting($plugin, (int) $context->getId(), 'hideReviewerSubmissionTitle', true);
+        $locale = $this->getCurrentLocale();
+        $reviews = array();
+        if ($result) {
+            foreach ($result as $row) {
+                $row = (array) $row;
+                $dateStr = $row['date_completed'] ?: ($row['date_issued'] ?? '');
+                $reviews[] = array(
+                    'date' => $dateStr ? date('Y-m-d', strtotime($dateStr)) : '',
+                    'title' => $hideTitle ? '' : $this->getSubmissionTitleForListing($dao, (int) $row['submission_id'], $locale),
+                    'code' => (string) ($row['certificate_number'] ?: $row['certificate_code']),
+                );
+            }
+        }
+
+        if (empty($reviews)) {
+            http_response_code(404);
+            throw new Exception('No completed peer review certificates found for ' . $year, 404);
+        }
+
+        require_once(dirname(__FILE__) . '/../classes/CertificateGenerator.php');
+        $generator = new \APP\plugins\generic\academicCertificate\classes\CertificateGenerator();
+        $generator->setLocale($locale);
+        $generator->setTemplateSettings($this->getTemplateSettings($context));
+        $pdfContent = $generator->generateAnnualSummaryPDF($user, $context, $year, $reviews, $hideTitle);
+
+        $filename = 'annual_review_certificate_' . $year . '.pdf';
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($pdfContent));
+        header('Cache-Control: private, max-age=0, must-revalidate');
+        echo $pdfContent;
+        exit;
+    }
+
+    /**
+     * Generate and output an editorial service PDF certificate.
+     */
+    private function generateAndOutputEditorPDF($certificate, $context) {
+        $plugin = $this->getPlugin();
+        $dao = $plugin ? $plugin->getCertificateDao() : null;
+
+        try {
+            $pdfContent = $this->renderCertificatePdfBinary($certificate, $context, $dao);
+        } catch (\Throwable $e) {
+            error_log('AcademicCertificate: Editor PDF generation failed: ' . $e->getMessage());
+            http_response_code(500);
+            echo 'An error occurred generating the certificate. Please try again later.';
+            exit;
+        }
+
+        $filename = 'editor_certificate_' . (int) $certificate->getCertificateId() . '.pdf';
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($pdfContent));
+        header('Cache-Control: private, max-age=0, must-revalidate');
+        header('Pragma: public');
+
+        echo $pdfContent;
+        exit;
+    }
+
+    /**
+     * Render PDF binary for any issued Certificate object (used by ZIP export & editor download).
+     */
+    private function renderCertificatePdfBinary($certificate, $context, $dao): string {
+        require_once(dirname(__FILE__) . '/../classes/CertificateGenerator.php');
+        require_once(dirname(__FILE__) . '/../classes/services/AcceptanceEligibilityService.php');
+        require_once(dirname(__FILE__) . '/../classes/services/PublicationEligibilityService.php');
+
+        $type = $certificate->getCertificateType() ?: \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_REVIEWER;
+        $generator = new \APP\plugins\generic\academicCertificate\classes\CertificateGenerator();
+        $generator->setCertificate($certificate);
+        $generator->setCertificateType($type);
+        $generator->setContext($context);
+        $generator->setLocale($this->getCurrentLocale());
+        $generator->setTemplateSettings($this->getTemplateSettings($context));
+
+        if ($type === \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_REVIEWER && $dao) {
+            $raResult = $dao->retrieve(
+                'SELECT * FROM review_assignments WHERE review_id = ? LIMIT 1',
+                array((int) $certificate->getReviewId())
+            );
+            $row = $raResult ? $raResult->current() : null;
+            if (!$row) {
+                throw new Exception('Review assignment missing');
+            }
+            $generator->setReviewAssignment($dao->reviewAssignmentFromRow($row));
+        } elseif ($type === \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_ACCEPTANCE) {
+            $subId = (int) $certificate->getSubmissionId();
+            $generator->setSubmissionById($subId);
+            $accDate = $dao
+                ? \APP\plugins\generic\academicCertificate\classes\services\AcceptanceEligibilityService::getAcceptanceDateForSubmission($subId, (int) $context->getId(), $dao)
+                : null;
+            $generator->setAcceptanceDate($accDate ?: $certificate->getDateIssued());
+        } elseif ($type === \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_AUTHOR) {
+            $subId = (int) $certificate->getSubmissionId();
+            $generator->setSubmissionById($subId);
+            $pubDate = $dao
+                ? \APP\plugins\generic\academicCertificate\classes\services\PublicationEligibilityService::getPublicationDateForSubmission($subId, (int) $context->getId(), $dao)
+                : null;
+            $generator->setPublicationDate($pubDate ?: $certificate->getDateIssued());
+        } else {
+            $userId = (int) ($certificate->getUserId() ?: $certificate->getReviewerId());
+            $generator->setRecipientUserById($userId);
+            if ((int) $certificate->getSubmissionId() > 0) {
+                $generator->setSubmissionById((int) $certificate->getSubmissionId());
+            }
+        }
+
+        return $generator->generatePDF();
     }
 
 }

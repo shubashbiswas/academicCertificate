@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: academicCertificate 1.8.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-06-11 00:00+0000\n"
-"PO-Revision-Date: 2026-12-15 16:46+0000\n"
+"PO-Revision-Date: 2026-12-16 05:10+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: id\n"
@@ -658,3 +658,147 @@ msgstr "Please review the highlighted fields before saving."
 
 msgid "plugins.generic.academicCertificate.studio.backToPlugins"
 msgstr "Plugins"
+
+msgid "plugins.generic.academicCertificate.designer.undo"
+msgstr "Undo"
+
+msgid "plugins.generic.academicCertificate.designer.redo"
+msgstr "Redo"
+
+msgid "plugins.generic.academicCertificate.designer.showSignature"
+msgstr "Show Signature Block"
+
+msgid "plugins.generic.academicCertificate.designer.showSeal"
+msgstr "Show Seal / Logo Block"
+
+msgid "plugins.generic.academicCertificate.settings.overlayBlocks"
+msgstr "Optional Image Blocks"
+
+msgid "plugins.generic.academicCertificate.settings.overlaysTitle"
+msgstr "Signature & Journal Seal"
+
+msgid "plugins.generic.academicCertificate.settings.signatureImage"
+msgstr "Signature Image"
+
+msgid "plugins.generic.academicCertificate.settings.signatureImageDescription"
+msgstr "Upload a transparent PNG or JPG signature image to place on certificates."
+
+msgid "plugins.generic.academicCertificate.settings.sealImage"
+msgstr "Journal Seal / Logo Image"
+
+msgid "plugins.generic.academicCertificate.settings.sealImageDescription"
+msgstr "Upload a transparent PNG or JPG seal/logo image to place on certificates."
+
+msgid "plugins.generic.academicCertificate.settings.removeImage"
+msgstr "Remove current image"
+
+msgid "plugins.generic.academicCertificate.tools.sendEmailNotification"
+msgstr "Send email notification to recipient(s)"
+
+msgid "plugins.generic.academicCertificate.issueEditor.title"
+msgstr "Issue Editorial Service Certificate"
+
+msgid "plugins.generic.academicCertificate.issueEditor.description"
+msgstr "Issue an editorial contribution certificate to a journal or section editor."
+
+msgid "plugins.generic.academicCertificate.issueEditor.selectEditor"
+msgstr "Select Editor"
+
+msgid "plugins.generic.academicCertificate.issueEditor.submissionIdOptional"
+msgstr "Submission ID (optional)"
+
+msgid "plugins.generic.academicCertificate.issueEditor.roleLabelPlaceholder"
+msgstr "Role title (e.g. Section Editor)"
+
+msgid "plugins.generic.academicCertificate.issueEditor.issue"
+msgstr "Issue Editorial Certificate"
+
+msgid "plugins.generic.academicCertificate.issueEditor.issuing"
+msgstr "Issuing..."
+
+msgid "plugins.generic.academicCertificate.issueEditor.success"
+msgstr "Editorial certificate issued successfully."
+
+msgid "plugins.generic.academicCertificate.issueEditor.error"
+msgstr "Failed to issue editorial certificate."
+
+msgid "plugins.generic.academicCertificate.issueEditor.noSelection"
+msgstr "Please select an editor."
+
+msgid "plugins.generic.academicCertificate.issueEditor.invalidUser"
+msgstr "Selected editor account was not found."
+
+msgid "plugins.generic.academicCertificate.issueEditor.alreadyExists"
+msgstr "An editorial certificate already exists for this selection."
+
+msgid "plugins.generic.academicCertificate.registry.title"
+msgstr "Issued Certificates Registry"
+
+msgid "plugins.generic.academicCertificate.registry.description"
+msgstr "Search, download, notify, export, revoke, or reinstate issued certificates for this journal."
+
+msgid "plugins.generic.academicCertificate.registry.exportCsv"
+msgstr "Export CSV"
+
+msgid "plugins.generic.academicCertificate.registry.searchPlaceholder"
+msgstr "Search by certificate code or number..."
+
+msgid "plugins.generic.academicCertificate.registry.allStatuses"
+msgstr "All Statuses"
+
+msgid "plugins.generic.academicCertificate.registry.refresh"
+msgstr "Refresh"
+
+msgid "plugins.generic.academicCertificate.registry.recipient"
+msgstr "Recipient"
+
+msgid "plugins.generic.academicCertificate.registry.notified"
+msgstr "Notified"
+
+msgid "plugins.generic.academicCertificate.registry.loading"
+msgstr "Loading certificates..."
+
+msgid "plugins.generic.academicCertificate.registry.empty"
+msgstr "No issued certificates match the current filter."
+
+msgid "plugins.generic.academicCertificate.registry.revoke"
+msgstr "Revoke"
+
+msgid "plugins.generic.academicCertificate.registry.reinstate"
+msgstr "Reinstate"
+
+msgid "plugins.generic.academicCertificate.registry.revokedSuccess"
+msgstr "Certificate has been revoked."
+
+msgid "plugins.generic.academicCertificate.registry.reinstatedSuccess"
+msgstr "Certificate has been reinstated."
+
+msgid "plugins.generic.academicCertificate.registry.sendEmail"
+msgstr "Send Email"
+
+msgid "plugins.generic.academicCertificate.registry.emailSent"
+msgstr "Notification email sent."
+
+msgid "plugins.generic.academicCertificate.registry.emailFailed"
+msgstr "Unable to send notification email."
+
+msgid "plugins.generic.academicCertificate.error.certificateNotFound"
+msgstr "Certificate not found."
+
+msgid "plugins.generic.academicCertificate.verify.revokedTitle"
+msgstr "Certificate Revoked"
+
+msgid "plugins.generic.academicCertificate.verify.revokedDescription"
+msgstr "This certificate has been revoked by the issuing journal and is no longer valid."
+
+msgid "plugins.generic.academicCertificate.myCertificates.downloadAllZip"
+msgstr "Download All (ZIP)"
+
+msgid "plugins.generic.academicCertificate.myCertificates.annualSummaryLabel"
+msgstr "Annual Summary:"
+
+msgid "plugins.generic.academicCertificate.myCertificates.downloadAnnualSummary"
+msgstr "Download Annual PDF"
+
+msgid "plugins.generic.academicCertificate.myCertificates.addToLinkedIn"
+msgstr "Add to LinkedIn"

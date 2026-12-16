@@ -10,7 +10,7 @@
   * Email templates for the Reviewer Certificate plugin
   -->
 
-<email_texts locale="en_US">
+<email_texts locale="en">
 	<email_text key="REVIEWER_CERTIFICATE_AVAILABLE">
 		<subject>Your Review Certificate is Ready</subject>
 		<body>Dear {$reviewerName},
@@ -19,6 +19,9 @@ Thank you for completing your peer review. As a token of our appreciation, a cer
 
 You can download your certificate by visiting the following link:
 {$certificateUrl}
+
+Verify certificate authenticity online:
+{$verifyUrl}
 
 This certificate acknowledges your valuable contribution to the peer review process and can be added to your professional portfolio.
 

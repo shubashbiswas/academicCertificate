@@ -128,25 +128,7 @@ jobs:
         with:
           php-version: '8.2'
           extensions: mbstring, gd
-          tools: composer, phpcs, phpstan
+          tools: composer
 
       - name: Check PHP syntax
         run: find . -name "*.php" -not -path "./vendor/*" -not -path "./lib/*" -exec php -l {} \;
-
-      - name: PHP CodeSniffer (if configured)
-        continue-on-error: true
-        run: |
-          if [ -f phpcs.xml ]; then
-            phpcs --standard=phpcs.xml
-          else
-            echo "phpcs.xml not found, skipping"
-          fi
-
-      - name: PHPStan (if configured)
-        continue-on-error: true
-        run: |
-          if [ -f phpstan.neon ]; then
-            phpstan analyse
-          else
-            echo "phpstan.neon not found, skipping"
-          fi

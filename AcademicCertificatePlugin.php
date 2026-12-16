@@ -51,8 +51,8 @@ class AcademicCertificatePlugin extends GenericPlugin {
                     Hook::register('TemplateManager::display', array($this, 'addCertificateButton'));
                     Hook::register('TemplateManager::display', array($this, 'addProfileCertificatesLink'));
                     Hook::register('TemplateManager::setupBackendPage', array($this, 'addBackendMenuItem'));
-                    // Note: reviewassignmentdao::_updateobject hook removed in OJS 3.5
-                    // Auto-email on review completion not supported in OJS 3.5
+                    // OJS 3.5+ review completion hook (ReviewAssignment::edit)
+                    Hook::register('ReviewAssignment::edit', array($this, 'handleReviewAssignmentEdit'));
                     Hook::register('reviewassignmentdao::_updateobject', array($this, 'handleReviewComplete'));
 
                     // Register Mailable for OJS 3.5+ email system
@@ -387,6 +387,8 @@ class AcademicCertificatePlugin extends GenericPlugin {
                                 'acceptanceBackgroundImage',
                                 'authorBackgroundImage',
                                 'editorBackgroundImage',
+                                'signatureImage',
+                                'sealImage',
                             );
                             foreach ($backgroundFields as $field) {
                                 if (isset($_FILES[$field]) && $_FILES[$field]['error'] == UPLOAD_ERR_OK) {
@@ -419,6 +421,8 @@ class AcademicCertificatePlugin extends GenericPlugin {
                     'acceptanceBackgroundImage',
                     'authorBackgroundImage',
                     'editorBackgroundImage',
+                    'signatureImage',
+                    'sealImage',
                 );
                 $field = (string) $request->getUserVar('field');
                 if (!in_array($field, $allowedFields, true)) {
@@ -473,6 +477,8 @@ class AcademicCertificatePlugin extends GenericPlugin {
                     'acceptanceBackgroundImage' => $this->getSetting($context->getId(), 'acceptanceBackgroundImage'),
                     'authorBackgroundImage' => $this->getSetting($context->getId(), 'authorBackgroundImage'),
                     'editorBackgroundImage' => $this->getSetting($context->getId(), 'editorBackgroundImage'),
+                    'signatureImage' => $this->getSetting($context->getId(), 'signatureImage'),
+                    'sealImage' => $this->getSetting($context->getId(), 'sealImage'),
                     'headerText' => $this->getSetting($context->getId(), 'headerText') ?: 'Certificate of Recognition',
                     'bodyTemplate' => $this->getSetting($context->getId(), 'bodyTemplate') ?: \APP\plugins\generic\academicCertificate\classes\CertificateGenerator::getDefaultBodyTemplate(),
                     'footerText' => $this->getSetting($context->getId(), 'footerText') ?: '',
@@ -540,70 +546,34 @@ class AcademicCertificatePlugin extends GenericPlugin {
                 exit;
 
             case 'generateBatch':
-                // Increase execution time limit for batch operations to prevent timeouts
                 $originalTimeLimit = (int) ini_get('max_execution_time');
-                set_time_limit(300); // 5 minutes for batch operations
+                set_time_limit(300);
 
-                $context = $request->getContext();
-
-                // Validate context
-                if (!$context) {
-                    error_log('AcademicCertificate: No context available for batch generation');
-                    return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.noContext'));
-                }
-
-                $reviewerIds = $request->getUserVar('reviewerIds');
-
-                if (!is_array($reviewerIds) || empty($reviewerIds)) {
-                    return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.batch.noSelection'));
-                }
-
-                $certificateDao = $this->getCertificateDao();
-
-                // Validate DAO
-                if (!$certificateDao) {
-                    error_log('AcademicCertificate: CertificateDAO not registered');
-                    return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.daoNotAvailable'));
-                }
-                require_once($this->getPluginPath() . '/classes/Certificate.php');
-
-                $generated = 0;
-                $errors = array();
-
-                // Create ONE mysqli connection for the entire batch
-                $dbConn = null;
-                $stmt = null;
                 try {
-                    // Set database lock wait timeout to fail fast if there are locks
-                    try {
-                        $certificateDao->update('SET SESSION innodb_lock_wait_timeout = 10');
-                    } catch (Exception $e) {
-                        // Non-critical: proceed without custom timeout
+                    $guard = $this->requireManagerContext($request);
+                    if ($guard['error']) {
+                        return $guard['error'];
+                    }
+                    $context = $guard['context'];
+                    $certificateDao = $guard['dao'];
+
+                    $reviewerIds = $request->getUserVar('reviewerIds');
+                    if (!is_array($reviewerIds) || empty($reviewerIds)) {
+                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.batch.noSelection'));
                     }
 
-                    $dbHost = Config::getVar('database', 'host');
-                    $dbUser = Config::getVar('database', 'username');
-                    $dbPass = Config::getVar('database', 'password');
-                    $dbName = Config::getVar('database', 'name');
-
-                    $dbConn = new \mysqli($dbHost, $dbUser, $dbPass, $dbName);
-                    if ($dbConn->connect_error) {
-                        throw new Exception("Connection failed: " . $dbConn->connect_error);
+                    $notify = (bool) $request->getUserVar('notify');
+                    require_once($this->getPluginPath() . '/classes/Certificate.php');
+                    require_once($this->getPluginPath() . '/classes/services/CertificateRecordService.php');
+                    if ($notify) {
+                        require_once($this->getPluginPath() . '/classes/services/CertificateNotificationService.php');
                     }
 
-                    // Prepare ONE statement for all inserts
-                    $insertSql = "INSERT INTO reviewer_certificates
-                                  (reviewer_id, submission_id, review_id, context_id, template_id,
-                                   date_issued, certificate_code, download_count)
-                                  VALUES (?, ?, ?, ?, NULL, ?, ?, 0)";
-                    $stmt = $dbConn->prepare($insertSql);
-                    if (!$stmt) {
-                        throw new Exception("Failed to prepare statement: " . $dbConn->error);
-                    }
+                    $generated = 0;
+                    $notified = 0;
+                    $locale = $context->getPrimaryLocale();
 
                     foreach ($reviewerIds as $reviewerId) {
-
-                        // Use direct SQL query for OJS 3.4 compatibility
                         $result = $certificateDao->retrieve(
                             'SELECT ra.review_id, ra.reviewer_id, ra.submission_id
                              FROM review_assignments ra
@@ -617,100 +587,61 @@ class AcademicCertificatePlugin extends GenericPlugin {
                             array('reviewer', (int) $reviewerId, (int) $context->getId())
                         );
 
-                        if ($result) {
-                            foreach ($result as $row) {
-                                // Create certificate
-                                $certificate = new \APP\plugins\generic\academicCertificate\classes\Certificate();
-                                $certificate->setReviewerId($row->reviewer_id);
-                                $certificate->setSubmissionId($row->submission_id);
-                                $certificate->setReviewId($row->review_id);
-                                $certificate->setContextId($context->getId());
-                                $certificate->setDateIssued(\PKP\core\Core::getCurrentDate());
-                                $certificate->setCertificateCode(\APP\plugins\generic\academicCertificate\classes\Certificate::generateCode());
-                                $certificate->setDownloadCount(0);
+                        if (!$result) {
+                            continue;
+                        }
 
-                                try {
-                                    $paramReviewerId = (int) $certificate->getReviewerId();
-                                    $paramSubmissionId = (int) $certificate->getSubmissionId();
-                                    $paramReviewId = (int) $certificate->getReviewId();
-                                    $paramContextId = (int) $certificate->getContextId();
-                                    $paramDateIssued = $certificate->getDateIssued();
-                                    $paramCertCode = $certificate->getCertificateCode();
-
-                                    $stmt->bind_param('iiiiss',
-                                        $paramReviewerId,
-                                        $paramSubmissionId,
-                                        $paramReviewId,
-                                        $paramContextId,
-                                        $paramDateIssued,
-                                        $paramCertCode
-                                    );
-
-                                    if ($stmt->execute()) {
-                                        $generated++;
-                                    } else {
-                                        throw new Exception("Execute failed: " . $stmt->error);
+                        foreach ($result as $row) {
+                            $certificate = \APP\plugins\generic\academicCertificate\classes\services\CertificateRecordService::createReviewerCertificate(
+                                $this,
+                                (int) $row->reviewer_id,
+                                (int) $row->submission_id,
+                                (int) $row->review_id,
+                                (int) $context->getId(),
+                                $locale
+                            );
+                            try {
+                                $certificateDao->insertObject($certificate);
+                                $generated++;
+                                if ($notify) {
+                                    try {
+                                        if (\APP\plugins\generic\academicCertificate\classes\services\CertificateNotificationService::sendForCertificate($this, $certificate, $context, $request)) {
+                                            $notified++;
+                                        }
+                                    } catch (\Throwable $mailErr) {
+                                        error_log('AcademicCertificate batch notify error: ' . $mailErr->getMessage());
                                     }
-                                } catch (Throwable $insertError) {
-                                    if (strpos($insertError->getMessage(), 'Duplicate') !== false) {
-                                        // Certificate created by concurrent request — not an error
-                                    } else {
-                                        $errors[] = "Failed to create certificate for review_id {$row->review_id}";
-                                    }
+                                }
+                            } catch (\Throwable $insertError) {
+                                if (strpos($insertError->getMessage(), 'Duplicate') === false) {
+                                    error_log('AcademicCertificate batch insert error: ' . $insertError->getMessage());
                                 }
                             }
                         }
                     }
 
-                    // Return response in format expected by JavaScript
                     $response = $this->createJSONMessage(true);
-                    $response->setContent(array('generated' => $generated));
+                    $response->setContent(array('generated' => $generated, 'notified' => $notified));
                     return $response;
-
-                } catch (Throwable $e) {
+                } catch (\Throwable $e) {
                     error_log('AcademicCertificate batch generation error: ' . $e->getMessage());
                     return $this->createJSONMessage(false, 'An error occurred during batch generation. Please check the server logs.');
                 } finally {
-                    // Guarantee cleanup of DB resources
-                    if ($stmt) {
-                        $stmt->close();
-                    }
-                    if ($dbConn) {
-                        $dbConn->close();
-                    }
-                    // Restore original time limit
                     set_time_limit($originalTimeLimit);
                 }
 
             case 'issueAcceptance':
                 try {
-                    $this->addLocaleData();
-                    $this->ensurePluginSchema();
-                    $this->registerCertificateDao();
-
-                    $context = $request->getContext();
-                    $user = $request->getUser();
-                    if (!$context) {
-                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.noContext'));
+                    $guard = $this->requireManagerContext($request);
+                    if ($guard['error']) {
+                        return $guard['error'];
                     }
-                    if (!$user) {
-                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.accessDenied'));
-                    }
-
-                    require_once($this->getPluginPath() . '/classes/services/MyCertificateListService.php');
-                    $listService = new \APP\plugins\generic\academicCertificate\classes\services\MyCertificateListService();
-                    if (!$listService->userHasManagerAccess($user, $context)) {
-                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.accessDenied'));
-                    }
+                    $context = $guard['context'];
+                    $certificateDao = $guard['dao'];
 
                     $submissionId = (int) $request->getUserVar('submissionId');
                     if ($submissionId < 1) {
                         return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.invalidSubmissionId'));
-                    }
-
-                    $certificateDao = $this->getCertificateDao();
-                    if (!$certificateDao) {
-                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.daoNotAvailable'));
                     }
 
                     $subResult = $certificateDao->retrieve(
@@ -752,17 +683,7 @@ class AcademicCertificatePlugin extends GenericPlugin {
                         $certificateDao
                     );
 
-                    $locale = null;
-                    if (class_exists('PKP\facades\Locale')) {
-                        try {
-                            $locale = \PKP\facades\Locale::getLocale();
-                        } catch (\Throwable $e) {
-                            // ignore
-                        }
-                    } elseif (class_exists('AppLocale', false)) {
-                        $locale = \AppLocale::getLocale();
-                    }
-
+                    $locale = $this->resolveCurrentLocale($context);
                     $certificate = \APP\plugins\generic\academicCertificate\classes\services\CertificateRecordService::createAcceptanceCertificate(
                         $this,
                         $authorUserId,
@@ -773,6 +694,15 @@ class AcademicCertificatePlugin extends GenericPlugin {
                     );
                     $certificateDao->insertObject($certificate);
 
+                    if ($request->getUserVar('notify')) {
+                        try {
+                            require_once($this->getPluginPath() . '/classes/services/CertificateNotificationService.php');
+                            \APP\plugins\generic\academicCertificate\classes\services\CertificateNotificationService::sendForCertificate($this, $certificate, $context, $request);
+                        } catch (\Throwable $mailErr) {
+                            error_log('AcademicCertificate acceptance notify error: ' . $mailErr->getMessage());
+                        }
+                    }
+
                     return $this->createJSONMessage(true, array(
                         'certificateId' => (int) $certificate->getCertificateId(),
                         'message' => __('plugins.generic.academicCertificate.issueAcceptance.success'),
@@ -781,6 +711,188 @@ class AcademicCertificatePlugin extends GenericPlugin {
                     error_log('AcademicCertificate issueAcceptance error: ' . $e->getMessage());
                     return $this->createJSONMessage(false, $e->getMessage());
                 }
+
+            case 'issueEditor':
+                try {
+                    $guard = $this->requireManagerContext($request);
+                    if ($guard['error']) {
+                        return $guard['error'];
+                    }
+                    $context = $guard['context'];
+                    $certificateDao = $guard['dao'];
+
+                    $editorUserId = (int) $request->getUserVar('userId');
+                    if ($editorUserId < 1) {
+                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.issueEditor.noSelection'));
+                    }
+
+                    require_once($this->getPluginPath() . '/classes/Certificate.php');
+                    require_once($this->getPluginPath() . '/classes/services/EditorEligibilityService.php');
+                    require_once($this->getPluginPath() . '/classes/services/CertificateRecordService.php');
+
+                    if (!\APP\plugins\generic\academicCertificate\classes\services\EditorEligibilityService::userExists($editorUserId, $certificateDao)) {
+                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.issueEditor.invalidUser'));
+                    }
+
+                    $submissionId = max(0, (int) $request->getUserVar('submissionId'));
+                    if ($submissionId > 0) {
+                        $subResult = $certificateDao->retrieve(
+                            'SELECT submission_id FROM submissions WHERE submission_id = ? AND context_id = ? LIMIT 1',
+                            array($submissionId, (int) $context->getId())
+                        );
+                        if (!$subResult || !$subResult->current()) {
+                            return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.invalidSubmissionId'));
+                        }
+                    }
+
+                    $storageReviewId = $submissionId > 0
+                        ? \APP\plugins\generic\academicCertificate\classes\Certificate::getStorageReviewId(
+                            $submissionId,
+                            \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_EDITOR
+                        )
+                        : -abs($editorUserId);
+
+                    $existing = $certificateDao->getByReviewIdAndContext(
+                        $storageReviewId,
+                        (int) $context->getId(),
+                        \APP\plugins\generic\academicCertificate\classes\Certificate::TYPE_EDITOR
+                    );
+                    if ($existing) {
+                        return $this->createJSONMessage(true, array(
+                            'certificateId' => (int) $existing->getCertificateId(),
+                            'message' => __('plugins.generic.academicCertificate.issueEditor.alreadyExists'),
+                        ));
+                    }
+
+                    $roleType = trim((string) $request->getUserVar('roleType'));
+                    if ($roleType === '') {
+                        $roleType = \APP\plugins\generic\academicCertificate\classes\services\EditorEligibilityService::resolveEditorRoleForUser(
+                            $editorUserId,
+                            (int) $context->getId(),
+                            $certificateDao
+                        );
+                    }
+
+                    $certificate = \APP\plugins\generic\academicCertificate\classes\services\CertificateRecordService::createEditorCertificate(
+                        $this,
+                        $editorUserId,
+                        $submissionId,
+                        (int) $context->getId(),
+                        $this->resolveCurrentLocale($context),
+                        $roleType
+                    );
+                    $certificateDao->insertObject($certificate);
+
+                    if ($request->getUserVar('notify')) {
+                        try {
+                            require_once($this->getPluginPath() . '/classes/services/CertificateNotificationService.php');
+                            \APP\plugins\generic\academicCertificate\classes\services\CertificateNotificationService::sendForCertificate($this, $certificate, $context, $request);
+                        } catch (\Throwable $mailErr) {
+                            error_log('AcademicCertificate editor notify error: ' . $mailErr->getMessage());
+                        }
+                    }
+
+                    return $this->createJSONMessage(true, array(
+                        'certificateId' => (int) $certificate->getCertificateId(),
+                        'message' => __('plugins.generic.academicCertificate.issueEditor.success'),
+                    ));
+                } catch (\Throwable $e) {
+                    error_log('AcademicCertificate issueEditor error: ' . $e->getMessage());
+                    return $this->createJSONMessage(false, $e->getMessage());
+                }
+
+            case 'listCertificates':
+                try {
+                    $guard = $this->requireManagerContext($request, false);
+                    if ($guard['error']) {
+                        return $guard['error'];
+                    }
+                    $context = $guard['context'];
+                    $certificateDao = $guard['dao'];
+
+                    $filters = array(
+                        'type' => (string) $request->getUserVar('type'),
+                        'status' => (string) $request->getUserVar('status'),
+                        'search' => (string) $request->getUserVar('search'),
+                    );
+                    $certs = $certificateDao->getByContextFiltered((int) $context->getId(), $filters, 100, 0);
+                    $items = array();
+                    foreach ($certs as $cert) {
+                        $items[] = $this->serializeCertificateForRegistry($cert, $request);
+                    }
+                    return $this->createJSONMessage(true, array('items' => $items));
+                } catch (\Throwable $e) {
+                    error_log('AcademicCertificate listCertificates error: ' . $e->getMessage());
+                    return $this->createJSONMessage(false, $e->getMessage());
+                }
+
+            case 'revokeCertificate':
+                return $this->updateCertificateRegistryStatus($request, \APP\plugins\generic\academicCertificate\classes\Certificate::STATUS_REVOKED);
+
+            case 'reinstateCertificate':
+                return $this->updateCertificateRegistryStatus($request, \APP\plugins\generic\academicCertificate\classes\Certificate::STATUS_VALID);
+
+            case 'sendNotification':
+                try {
+                    $guard = $this->requireManagerContext($request);
+                    if ($guard['error']) {
+                        return $guard['error'];
+                    }
+                    $context = $guard['context'];
+                    $certificateDao = $guard['dao'];
+                    $certId = (int) $request->getUserVar('certificateId');
+                    $cert = $certId > 0 ? $certificateDao->getById($certId) : null;
+                    if (!$cert || (int) $cert->getContextId() !== (int) $context->getId()) {
+                        return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.certificateNotFound'));
+                    }
+                    require_once($this->getPluginPath() . '/classes/services/CertificateNotificationService.php');
+                    $sent = \APP\plugins\generic\academicCertificate\classes\services\CertificateNotificationService::sendForCertificate($this, $cert, $context, $request);
+                    return $this->createJSONMessage($sent, array(
+                        'message' => $sent
+                            ? __('plugins.generic.academicCertificate.registry.emailSent')
+                            : __('plugins.generic.academicCertificate.registry.emailFailed'),
+                    ));
+                } catch (\Throwable $e) {
+                    error_log('AcademicCertificate sendNotification error: ' . $e->getMessage());
+                    return $this->createJSONMessage(false, $e->getMessage());
+                }
+
+            case 'exportCertificatesCsv':
+                $guard = $this->requireManagerContext($request, false);
+                if ($guard['error']) {
+                    http_response_code(403);
+                    exit;
+                }
+                $context = $guard['context'];
+                $certificateDao = $guard['dao'];
+                $certs = $certificateDao->getByContextFiltered((int) $context->getId(), array(
+                    'type' => (string) $request->getUserVar('type'),
+                    'status' => (string) $request->getUserVar('status'),
+                    'search' => (string) $request->getUserVar('search'),
+                ), 1000, 0);
+
+                header('Content-Type: text/csv; charset=UTF-8');
+                header('Content-Disposition: attachment; filename="certificates_' . date('Y-m-d') . '.csv"');
+                $out = fopen('php://output', 'w');
+                fwrite($out, "\xEF\xBB\xBF");
+                fputcsv($out, array('Certificate ID', 'Number', 'Code', 'Type', 'Recipient', 'Submission ID', 'Date Issued', 'Status', 'Downloads', 'Notification Sent'));
+                foreach ($certs as $cert) {
+                    $row = $this->serializeCertificateForRegistry($cert, $request);
+                    fputcsv($out, array(
+                        $row['certificateId'],
+                        $this->escapeCsvCell($row['certificateNumber']),
+                        $this->escapeCsvCell($row['certificateCode']),
+                        $this->escapeCsvCell($row['typeLabel']),
+                        $this->escapeCsvCell($row['recipientName']),
+                        $cert->getSubmissionId(),
+                        $this->escapeCsvCell($row['dateIssued']),
+                        $this->escapeCsvCell($row['status']),
+                        $cert->getDownloadCount(),
+                        $this->escapeCsvCell($row['notificationSentAt'] ?: ''),
+                    ));
+                }
+                fclose($out);
+                exit;
 
             default:
                 return parent::manage($args, $request);
@@ -993,6 +1105,14 @@ class AcademicCertificatePlugin extends GenericPlugin {
             $templateMgr->assign('certificateExists', (bool)$certificate);
             $templateMgr->assign('certificateUrl', $request->url(null, 'certificate', 'download', array($reviewAssignment->getId())));
             $templateMgr->assign('reviewAssignmentId', $reviewAssignment->getId());
+            $verifyUrl = '';
+            $certCode = '';
+            if ($certificate && !$certificate->isRevoked() && $certificate->getCertificateCode()) {
+                $certCode = $certificate->getCertificateCode();
+                $verifyUrl = $request->url(null, 'certificate', 'verify', array($certCode));
+            }
+            $templateMgr->assign('certificateCode', $certCode);
+            $templateMgr->assign('verifyUrl', $verifyUrl);
 
             // Fetch the button HTML
             $additionalContent = $templateMgr->fetch($this->getTemplateResource('reviewerDashboard.tpl'));
@@ -1061,7 +1181,30 @@ class AcademicCertificatePlugin extends GenericPlugin {
     }
 
     /**
-     * Handle review completion
+     * Handle OJS 3.5+ review assignment edit hook (ReviewAssignment::edit).
+     */
+    public function handleReviewAssignmentEdit(string $hookName, array $params): bool {
+        $newReviewAssignment = $params[0] ?? null;
+        $oldReviewAssignment = $params[1] ?? null;
+        if (!$newReviewAssignment) {
+            return false;
+        }
+        $wasCompleted = $oldReviewAssignment && method_exists($oldReviewAssignment, 'getDateCompleted')
+            ? (bool) $oldReviewAssignment->getDateCompleted()
+            : false;
+        if ($newReviewAssignment->getDateCompleted() && !$wasCompleted) {
+            if ($this->isEligibleForCertificate($newReviewAssignment)) {
+                $certificate = $this->createCertificateRecord($newReviewAssignment);
+                if ($certificate) {
+                    $this->sendCertificateNotification($newReviewAssignment, $certificate);
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Handle review completion (legacy OJS 3.3/3.4 hook).
      */
     public function handleReviewComplete($hookName, $params) {
         $reviewAssignment = $params[0];
@@ -1070,8 +1213,10 @@ class AcademicCertificatePlugin extends GenericPlugin {
         if ($reviewAssignment->getDateCompleted() && !$reviewAssignment->getDateNotified()) {
             // Check eligibility
             if ($this->isEligibleForCertificate($reviewAssignment)) {
-                $this->createCertificateRecord($reviewAssignment);
-                $this->sendCertificateNotification($reviewAssignment);
+                $certificate = $this->createCertificateRecord($reviewAssignment);
+                if ($certificate) {
+                    $this->sendCertificateNotification($reviewAssignment, $certificate);
+                }
             }
         }
 
@@ -1079,46 +1224,51 @@ class AcademicCertificatePlugin extends GenericPlugin {
     }
 
     /**
-     * Check if reviewer is eligible for certificate
+     * Check if reviewer is eligible for certificate within the current context.
      */
     private function isEligibleForCertificate($reviewAssignment) {
         $context = Application::get()->getRequest()->getContext();
+        if (!$context) {
+            return false;
+        }
         $minimumReviews = $this->getSetting($context->getId(), 'minimumReviews');
 
         if (!$minimumReviews) {
             $minimumReviews = 1;
         }
 
-        // Count completed reviews for this reviewer
-        // Use direct SQL query for OJS 3.5 compatibility (ReviewAssignmentDAO not available)
+        // Count completed reviews for this reviewer within the current journal context
         $certificateDao = $this->getCertificateDao();
         if (!$certificateDao) {
             return false;
         }
         $result = $certificateDao->retrieve(
-            'SELECT COUNT(*) AS cnt FROM review_assignments WHERE reviewer_id = ? AND date_completed IS NOT NULL',
-            array((int) $reviewAssignment->getReviewerId())
+            'SELECT COUNT(*) AS cnt
+             FROM review_assignments ra
+             INNER JOIN submissions s ON ra.submission_id = s.submission_id
+             WHERE ra.reviewer_id = ? AND s.context_id = ? AND ra.date_completed IS NOT NULL',
+            array((int) $reviewAssignment->getReviewerId(), (int) $context->getId())
         );
 
         $row = $result ? $result->current() : null;
         $completedReviews = $row ? (int) $row->cnt : 0;
 
-
         return $completedReviews >= $minimumReviews;
     }
 
     /**
-     * Create certificate record
+     * Create certificate record and return it (or existing).
      */
     private function createCertificateRecord($reviewAssignment) {
         $certificateDao = $this->getCertificateDao();
         if (!$certificateDao) {
             error_log('AcademicCertificate: CertificateDAO not available for certificate creation');
-            return;
+            return null;
         }
 
-        if ($certificateDao->getByReviewId($reviewAssignment->getId())) {
-            return;
+        $existing = $certificateDao->getByReviewId($reviewAssignment->getId());
+        if ($existing) {
+            return $existing;
         }
 
         require_once($this->getPluginPath() . '/classes/services/CertificateRecordService.php');
@@ -1134,76 +1284,174 @@ class AcademicCertificatePlugin extends GenericPlugin {
 
         try {
             $certificateDao->insertObject($certificate);
+            return $certificate;
         } catch (\Throwable $e) {
             if (strpos($e->getMessage(), 'Duplicate') !== false) {
-                return;
+                return $certificateDao->getByReviewId($reviewAssignment->getId());
             }
             throw $e;
         }
     }
 
     /**
-     * Send certificate notification email
+     * Send certificate notification email via OJS 3.5 CertificateNotificationService.
      */
-    private function sendCertificateNotification($reviewAssignment) {
+    private function sendCertificateNotification($reviewAssignment, $certificate = null) {
         $request = Application::get()->getRequest();
         $context = $request->getContext();
-
-        // OJS 3.3 compatibility
-        if (class_exists('APP\facades\Repo')) {
-            $reviewer = \APP\facades\Repo::user()->get($reviewAssignment->getReviewerId());
-        } else {
-            $userDao = DAORegistry::getDAO('UserDAO');
-            $reviewer = $userDao->getById($reviewAssignment->getReviewerId());
-        }
-
-        if (!$reviewer) {
-            error_log('AcademicCertificate: Cannot send notification - reviewer ID ' . $reviewAssignment->getReviewerId() . ' not found');
+        if (!$context) {
             return;
         }
 
-        // OJS 3.5+ — use Mailable system
-        if (class_exists('PKP\mail\Mailable')) {
-            require_once($this->getPluginPath() . '/classes/AcademicCertificateMailable.php');
-            $mailable = new \APP\plugins\generic\academicCertificate\classes\AcademicCertificateMailable();
-            $mailable->setData([
-                'reviewerName' => $reviewer->getFullName(),
-                'certificateUrl' => $request->url(null, 'certificate', 'download', array($reviewAssignment->getId())),
-                'journalName' => $context->getLocalizedName(),
-                'journalUrl' => $request->getBaseUrl() . '/' . $context->getPath(),
-            ]);
-            $template = \APP\facades\Repo::emailTemplate()->getByKey(
-                $context->getId(), $mailable::getEmailTemplateKey()
+        if (!$certificate) {
+            $dao = $this->getCertificateDao();
+            $certificate = $dao ? $dao->getByReviewId($reviewAssignment->getId()) : null;
+        }
+        if (!$certificate) {
+            return;
+        }
+
+        try {
+            require_once($this->getPluginPath() . '/classes/services/CertificateNotificationService.php');
+            \APP\plugins\generic\academicCertificate\classes\services\CertificateNotificationService::sendForCertificate(
+                $this,
+                $certificate,
+                $context,
+                $request
             );
-            $locale = $context->getPrimaryLocale();
-            $mailable
-                ->sender($request->getUser())
-                ->to($reviewer->getEmail(), $reviewer->getFullName())
-                ->subject($template->getLocalizedData('subject', $locale))
-                ->body($template->getLocalizedData('body', $locale));
-            \Illuminate\Support\Facades\Mail::send($mailable);
-            return;
+        } catch (\Throwable $e) {
+            error_log('AcademicCertificate: sendCertificateNotification failed: ' . $e->getMessage());
         }
+    }
 
-        // OJS 3.3/3.4 — use legacy MailTemplate
-        if (class_exists('PKP\mail\MailTemplate')) {
-            $mail = new \PKP\mail\MailTemplate('REVIEWER_CERTIFICATE_AVAILABLE');
-        } else {
-            import('lib.pkp.classes.mail.MailTemplate');
-            $mail = new \MailTemplate('REVIEWER_CERTIFICATE_AVAILABLE');
+    /**
+     * Validate manager access, context, DAO, and optional CSRF token for manage() actions.
+     *
+     * @return array{context:mixed,dao:mixed,error:mixed}
+     */
+    private function requireManagerContext($request, bool $checkCsrf = true): array {
+        $this->addLocaleData();
+        $this->ensurePluginSchema();
+        $this->registerCertificateDao();
+
+        $context = $request->getContext();
+        if (!$context) {
+            return array('context' => null, 'dao' => null, 'error' => $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.noContext')));
         }
+        if (!$this->userCanManageCertificateSettings($request, $context)) {
+            return array('context' => null, 'dao' => null, 'error' => $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.accessDenied')));
+        }
+        if ($checkCsrf && method_exists($request, 'checkCSRF') && !$request->checkCSRF()) {
+            return array('context' => null, 'dao' => null, 'error' => $this->createJSONMessage(false, __('form.csrfInvalid')));
+        }
+        $dao = $this->getCertificateDao();
+        if (!$dao) {
+            return array('context' => null, 'dao' => null, 'error' => $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.daoNotAvailable')));
+        }
+        return array('context' => $context, 'dao' => $dao, 'error' => null);
+    }
 
-        $mail->setReplyTo($context->getData('contactEmail'), $context->getData('contactName'));
-        $mail->addRecipient($reviewer->getEmail(), $reviewer->getFullName());
+    /**
+     * Resolve current locale cleanly on OJS 3.5.
+     */
+    private function resolveCurrentLocale($context = null): string {
+        if (class_exists('PKP\facades\Locale')) {
+            try {
+                $locale = \PKP\facades\Locale::getLocale();
+                if ($locale) {
+                    return (string) $locale;
+                }
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+        return $context ? (string) $context->getPrimaryLocale() : 'en';
+    }
 
-        $mail->assignParams(array(
-            'reviewerName' => $reviewer->getFullName(),
-            'certificateUrl' => $request->url(null, 'certificate', 'download', array($reviewAssignment->getId())),
-            'journalName' => $context->getLocalizedName(),
-            'journalUrl' => $request->getBaseUrl() . '/' . $context->getPath(),
-        ));
+    /**
+     * Update certificate status (revoke / reinstate) with context isolation.
+     */
+    private function updateCertificateRegistryStatus($request, string $status) {
+        try {
+            $guard = $this->requireManagerContext($request);
+            if ($guard['error']) {
+                return $guard['error'];
+            }
+            $context = $guard['context'];
+            $dao = $guard['dao'];
+            $certId = (int) $request->getUserVar('certificateId');
+            $cert = $certId > 0 ? $dao->getById($certId) : null;
+            if (!$cert || (int) $cert->getContextId() !== (int) $context->getId()) {
+                return $this->createJSONMessage(false, __('plugins.generic.academicCertificate.error.certificateNotFound'));
+            }
+            $dao->updateStatus($certId, $status, (int) $context->getId());
+            $msgKey = $status === \APP\plugins\generic\academicCertificate\classes\Certificate::STATUS_REVOKED
+                ? 'plugins.generic.academicCertificate.registry.revokedSuccess'
+                : 'plugins.generic.academicCertificate.registry.reinstatedSuccess';
+            return $this->createJSONMessage(true, array('message' => __($msgKey)));
+        } catch (\Throwable $e) {
+            error_log('AcademicCertificate updateStatus error: ' . $e->getMessage());
+            return $this->createJSONMessage(false, $e->getMessage());
+        }
+    }
 
-        $mail->send($request);
+    /**
+     * Serialize a Certificate object for the Tools Registry table and CSV export.
+     *
+     * @return array<string,mixed>
+     */
+    private function serializeCertificateForRegistry($cert, $request): array {
+        $userId = (int) ($cert->getUserId() ?: $cert->getReviewerId());
+        $recipientName = 'User #' . $userId;
+        if ($userId > 0 && class_exists('APP\facades\Repo')) {
+            try {
+                $user = \APP\facades\Repo::user()->get($userId);
+                if ($user) {
+                    $recipientName = trim((string) $user->getFullName()) ?: $recipientName;
+                }
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+        $type = $cert->getCertificateType();
+        $typeLabel = __('plugins.generic.academicCertificate.certificateType.' . ($type ?: 'reviewer'));
+        $status = $cert->getStatus() ?: 'valid';
+        $statusLabel = __('plugins.generic.academicCertificate.status.' . ($status === 'revoked' ? 'revoked' : 'valid'));
+        $downloadUrl = $status !== 'revoked'
+            ? ($type === 'reviewer' && $cert->getReviewId()
+                ? $request->url(null, 'certificate', 'download', array((int) $cert->getReviewId()))
+                : $request->url(null, 'certificate', 'downloadCertificate', array((int) $cert->getCertificateId())))
+            : null;
+        $verifyUrl = $cert->getCertificateCode()
+            ? $request->url(null, 'certificate', 'verify', array($cert->getCertificateCode()))
+            : null;
+
+        return array(
+            'certificateId' => (int) $cert->getCertificateId(),
+            'userId' => $userId,
+            'recipientName' => $recipientName,
+            'certificateType' => $type,
+            'typeLabel' => $typeLabel,
+            'certificateNumber' => $cert->getCertificateNumber() ?: '',
+            'certificateCode' => $cert->getCertificateCode(),
+            'dateIssued' => $cert->getDateIssued() ? date('Y-m-d', strtotime($cert->getDateIssued())) : '',
+            'status' => $status,
+            'statusLabel' => $statusLabel,
+            'notificationSentAt' => $cert->getNotificationSentAt() ? date('Y-m-d', strtotime($cert->getNotificationSentAt())) : null,
+            'downloadUrl' => $downloadUrl,
+            'verifyUrl' => $verifyUrl,
+        );
+    }
+
+    /**
+     * Neutralize spreadsheet formula prefixes in exported CSV values.
+     */
+    private function escapeCsvCell($value): string {
+        $str = (string) $value;
+        if ($str !== '' && in_array($str[0], array('=', '+', '-', '@', "\t", "\r"), true)) {
+            return "'" . $str;
+        }
+        return $str;
     }
 
     /**

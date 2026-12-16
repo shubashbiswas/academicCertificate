@@ -1,4 +1,4 @@
-# Academic Certificate Manager — PHP & E2E Test Suite (OJS 3.5 LTS)
+# Academic Certificate Manager — PHP Test Suite (OJS 3.5 LTS)
 
 **Version:** 1.8.0.0  
 **OJS Target:** OJS 3.5 LTS (`3.5.0.x`)  
@@ -22,7 +22,6 @@ tests/
 ├── Compatibility/                             # OJS 3.5 LTS API & class loading checks
 ├── Security/                                  # Authorization, context isolation, XSS/SQLi input tests
 ├── Locale/                                    # OJS 3.5 PO locale validation (31 languages, 183 keys each)
-├── e2e/                                       # Playwright E2E specs for OJS 3.5
 ├── fixtures/                                  # Test fixtures
 ├── manual/                                    # Manual testing checklists
 ├── mocks/                                     # In-memory DB & OJS 3.5 class mocks
