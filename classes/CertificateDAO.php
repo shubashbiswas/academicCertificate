@@ -200,6 +200,28 @@ class CertificateDAO extends DAO {
     }
 
     /**
+     * Execute an INSERT, UPDATE, or DELETE SQL statement.
+     *
+     * Uses PKP\db\DAO::update() when available, falling back to Laravel's DB facade
+     * on OJS 3.5+ builds where deprecated DAO::update() was removed.
+     *
+     * @param string $sql
+     * @param array $params
+     * @param bool $callHooks
+     * @param bool $dieOnError
+     * @return int Affected row count
+     */
+    public function update(string $sql, array $params = [], bool $callHooks = true, bool $dieOnError = true): int {
+        if (method_exists(DAO::class, 'update')) {
+            return (int) parent::update($sql, $params, $callHooks, $dieOnError);
+        }
+        if (class_exists('Illuminate\Support\Facades\DB')) {
+            return (int) \Illuminate\Support\Facades\DB::affectingStatement($sql, $params);
+        }
+        return 0;
+    }
+
+    /**
      * Insert a new certificate
      * @param $certificate Certificate
      * @return int inserted certificate ID

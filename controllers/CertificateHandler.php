@@ -365,7 +365,7 @@ class CertificateHandler extends Handler {
         // Some OJS 3.4 configurations with non-standard PATH_INFO don't populate $args.
         if (!$certificateCode) {
             $requestUri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '';
-            if (preg_match('#/certificate/verify/([A-Fa-f0-9]{8,32})(?:[/?#]|$)#', $requestUri, $matches)) {
+            if (preg_match('~/certificate/verify/([A-Fa-f0-9]{8,32})(?:[/?#]|$)~', $requestUri, $matches)) {
                 $certificateCode = $matches[1];
             }
         }

@@ -1119,13 +1119,13 @@ class AcademicCertificatePlugin extends GenericPlugin {
             // Assign template variables
             $templateMgr->assign('showCertificateButton', true);
             $templateMgr->assign('certificateExists', (bool)$certificate);
-            $templateMgr->assign('certificateUrl', $request->url(null, 'certificate', 'download', array($reviewAssignment->getId())));
+            $templateMgr->assign('certificateUrl', self::buildPageUrl($request, 'certificate', 'download', array($reviewAssignment->getId())));
             $templateMgr->assign('reviewAssignmentId', $reviewAssignment->getId());
             $verifyUrl = '';
             $certCode = '';
             if ($certificate && !$certificate->isRevoked() && $certificate->getCertificateCode()) {
                 $certCode = $certificate->getCertificateCode();
-                $verifyUrl = $request->url(null, 'certificate', 'verify', array($certCode));
+                $verifyUrl = self::buildPageUrl($request, 'certificate', 'verify', array($certCode));
             }
             $templateMgr->assign('certificateCode', $certCode);
             $templateMgr->assign('verifyUrl', $verifyUrl);
@@ -1435,11 +1435,11 @@ class AcademicCertificatePlugin extends GenericPlugin {
         $statusLabel = __('plugins.generic.academicCertificate.status.' . ($status === 'revoked' ? 'revoked' : 'valid'));
         $downloadUrl = $status !== 'revoked'
             ? ($type === 'reviewer' && $cert->getReviewId()
-                ? $request->url(null, 'certificate', 'download', array((int) $cert->getReviewId()))
-                : $request->url(null, 'certificate', 'downloadCertificate', array((int) $cert->getCertificateId())))
+                ? self::buildPageUrl($request, 'certificate', 'download', array((int) $cert->getReviewId()))
+                : self::buildPageUrl($request, 'certificate', 'downloadCertificate', array((int) $cert->getCertificateId())))
             : null;
         $verifyUrl = $cert->getCertificateCode()
-            ? $request->url(null, 'certificate', 'verify', array($cert->getCertificateCode()))
+            ? self::buildPageUrl($request, 'certificate', 'verify', array($cert->getCertificateCode()))
             : null;
 
         return array(
@@ -1457,6 +1457,46 @@ class AcademicCertificatePlugin extends GenericPlugin {
             'downloadUrl' => $downloadUrl,
             'verifyUrl' => $verifyUrl,
         );
+    }
+
+    /**
+     * Build an OJS page URL safely from any router context (including PKPComponentRouter).
+     *
+     * Calling $request->url() fails under PKPComponentRouter when $path is non-null.
+     *
+     * @param object|null $request
+     * @param string $page
+     * @param string $op
+     * @param array<int,mixed> $path
+     * @return string
+     */
+    public static function buildPageUrl($request, string $page, string $op, array $path = array()): string {
+        if (!$request) {
+            return '';
+        }
+        $normalizedPath = empty($path) ? null : $path;
+        $dispatcher = method_exists($request, 'getDispatcher') ? $request->getDispatcher() : null;
+        if ($dispatcher && method_exists($dispatcher, 'url') && class_exists('PKP\core\PKPApplication')) {
+            return (string) $dispatcher->url(
+                $request,
+                \PKP\core\PKPApplication::ROUTE_PAGE,
+                null,
+                $page,
+                $op,
+                $normalizedPath
+            );
+        }
+        if (method_exists($request, 'url')) {
+            return (string) $request->url(null, $page, $op, $normalizedPath);
+        }
+        $baseUrl = method_exists($request, 'getBaseUrl') ? rtrim((string) $request->getBaseUrl(), '/') : '';
+        $context = method_exists($request, 'getContext') ? $request->getContext() : null;
+        $contextPath = ($context && method_exists($context, 'getPath')) ? trim((string) $context->getPath(), '/') : '';
+        $suffix = $normalizedPath
+            ? implode('/', array_map('rawurlencode', array_filter($normalizedPath, static fn ($v) => $v !== null && $v !== '')))
+            : '';
+        $url = $baseUrl . ($contextPath !== '' ? '/' . $contextPath : '') . '/' . trim($page, '/') . '/' . trim($op, '/');
+        return $suffix !== '' ? $url . '/' . $suffix : $url;
     }
 
     /**

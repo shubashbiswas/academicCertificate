@@ -8,9 +8,12 @@
 namespace APP\plugins\generic\academicCertificate\classes\services;
 
 use APP\facades\Repo;
+use APP\plugins\generic\academicCertificate\AcademicCertificatePlugin;
 use APP\plugins\generic\academicCertificate\classes\AcademicCertificateMailable;
 use APP\plugins\generic\academicCertificate\classes\Certificate;
 use Illuminate\Support\Facades\Mail;
+
+require_once(dirname(dirname(__DIR__)) . '/AcademicCertificatePlugin.php');
 
 class CertificateNotificationService {
 
@@ -116,9 +119,9 @@ class CertificateNotificationService {
      */
     private static function buildDownloadUrl(Certificate $certificate, $request): string {
         if ($certificate->getCertificateType() === Certificate::TYPE_REVIEWER && $certificate->getReviewId()) {
-            return (string) $request->url(null, 'certificate', 'download', array((int) $certificate->getReviewId()));
+            return AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'download', array((int) $certificate->getReviewId()));
         }
-        return (string) $request->url(null, 'certificate', 'downloadCertificate', array((int) $certificate->getCertificateId()));
+        return AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'downloadCertificate', array((int) $certificate->getCertificateId()));
     }
 
     /**
@@ -129,7 +132,7 @@ class CertificateNotificationService {
         if ($code === '') {
             return '';
         }
-        return (string) $request->url(null, 'certificate', 'verify', array($code));
+        return AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'verify', array($code));
     }
 
     /**

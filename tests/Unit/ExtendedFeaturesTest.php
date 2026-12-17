@@ -188,4 +188,71 @@ class ExtendedFeaturesTest extends TestCase
             );
         }
     }
+
+    public function testCertificateDaoDefinesUpdateFallbackAndMigrationsSupportDbStatement(): void
+    {
+        require_once BASE_SYS_DIR . '/classes/CertificateDAO.php';
+        $dao = new \APP\plugins\generic\academicCertificate\classes\CertificateDAO();
+
+        $this->assertTrue(method_exists($dao, 'update'), 'CertificateDAO must define update() even if base DAO omits it');
+        $this->assertSame(0, $dao->update('UPDATE reviewer_certificates SET status = ? WHERE certificate_id = ?', ['valid', 1]));
+
+        $upgradeSrc = file_get_contents(BASE_SYS_DIR . '/classes/migration/AcademicCertificateUpgradeMigration.php');
+        $installSrc = file_get_contents(BASE_SYS_DIR . '/classes/migration/AcademicCertificateInstallMigration.php');
+        $this->assertStringContainsString('DB::statement', $upgradeSrc);
+        $this->assertStringContainsString('DB::statement', $installSrc);
+    }
+
+    public function testBuildPageUrlRoutesViaDispatcherFromComponentContext(): void
+    {
+        require_once BASE_SYS_DIR . '/AcademicCertificatePlugin.php';
+        if (!class_exists('PKP\core\PKPApplication')) {
+            eval('namespace PKP\core; class PKPApplication { public const ROUTE_PAGE = "page"; public const ROUTE_COMPONENT = "component"; }');
+        }
+
+        $dispatcher = new class {
+            public function url($request, $shortcut, $context = null, $page = null, $op = null, $path = null)
+            {
+                $base = 'https://scholarsjournal.net/index.php/j/' . $shortcut . '/' . $page . '/' . $op;
+                return $path ? $base . '/' . implode('/', $path) : $base;
+            }
+        };
+
+        $componentRouterRequest = new class($dispatcher) {
+            private $dispatcher;
+            public function __construct($dispatcher) { $this->dispatcher = $dispatcher; }
+            public function getDispatcher() { return $this->dispatcher; }
+            public function url($context = null, $page = null, $op = null, $path = null)
+            {
+                throw new \RuntimeException('Path must be null when calling PKPComponentRouter::url()');
+            }
+        };
+
+        $url = \APP\plugins\generic\academicCertificate\AcademicCertificatePlugin::buildPageUrl(
+            $componentRouterRequest,
+            'certificate',
+            'verify',
+            ['ABCDEF1234567890']
+        );
+        $this->assertSame(
+            'https://scholarsjournal.net/index.php/j/page/certificate/verify/ABCDEF1234567890',
+            $url
+        );
+    }
+
+    public function testVerifyHandlerRegexParsesUriWithoutDelimiterWarning(): void
+    {
+        $handlerSrc = file_get_contents(BASE_SYS_DIR . '/controllers/CertificateHandler.php');
+        $this->assertStringNotContainsString("'#/certificate/verify/", $handlerSrc);
+        $this->assertStringContainsString("'~/certificate/verify/", $handlerSrc);
+
+        $matches = [];
+        $matched = preg_match(
+            '~/certificate/verify/([A-Fa-f0-9]{8,32})(?:[/?#]|$)~',
+            '/index.php/journal/certificate/verify/A1B2C3D4E5F60001?foo=1#top',
+            $matches
+        );
+        $this->assertSame(1, $matched);
+        $this->assertSame('A1B2C3D4E5F60001', $matches[1]);
+    }
 }

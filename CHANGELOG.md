@@ -5,6 +5,14 @@ All notable changes to **Academic Certificate Manager for OJS** (plugin folder: 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.2] - 2026-12-17
+
+### Fixed
+
+- **Component-router page URL error (`listCertificates` / emails)**: Added `AcademicCertificatePlugin::buildPageUrl()` routing via `$dispatcher->url($request, PKPApplication::ROUTE_PAGE, ...)` so links built during Plugins Grid / Studio Tools AJAX requests (`PKPComponentRouter`) do not throw `Path must be null when calling PKPComponentRouter::url()`.
+- **`verify()` URI fallback regex warning**: Changed the delimiter from `#` to `~` in `CertificateHandler::verify()` (`~/certificate/verify/([A-Fa-f0-9]{8,32})(?:[/?#]|$)~`) so the unescaped `#` inside `[/?#]` no longer triggers `preg_match(): Unknown modifier ']'`.
+- **`CertificateDAO::update()` compatibility**: Implemented `CertificateDAO::update()` with an `Illuminate\Support\Facades\DB::affectingStatement()` fallback and added `DB::statement()` helpers (`executeStatement()`) in `AcademicCertificateInstallMigration` and `AcademicCertificateUpgradeMigration` for OJS 3.5+ builds where deprecated `PKP\db\DAO::update()` is absent.
+
 ## [1.9.1] - 2026-12-16
 
 ### Added

@@ -116,7 +116,7 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
 
         foreach ($columns as $name => $sqlFragment) {
             if (!$this->columnExists($name)) {
-                $dao->update('ALTER TABLE reviewer_certificates ' . $sqlFragment);
+                $this->executeStatement($dao, 'ALTER TABLE reviewer_certificates ' . $sqlFragment);
             }
         }
 
@@ -133,12 +133,13 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
         }
 
         if ($this->indexExists('reviewer_certificates_review_id_unique')) {
-            $dao->update('ALTER TABLE reviewer_certificates DROP INDEX reviewer_certificates_review_id_unique');
+            $this->executeStatement($dao, 'ALTER TABLE reviewer_certificates DROP INDEX reviewer_certificates_review_id_unique');
         }
 
         if (!$this->indexExists('rc_type_review_uidx')) {
             try {
-                $dao->update(
+                $this->executeStatement(
+                    $dao,
                     'ALTER TABLE reviewer_certificates ADD UNIQUE KEY rc_type_review_uidx (certificate_type, review_id)'
                 );
             } catch (\Throwable $e) {
@@ -148,7 +149,8 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
 
         if (!$this->indexExists('rc_certificate_number_uidx')) {
             try {
-                $dao->update(
+                $this->executeStatement(
+                    $dao,
                     'ALTER TABLE reviewer_certificates ADD UNIQUE KEY rc_certificate_number_uidx (certificate_number)'
                 );
             } catch (\Throwable $e) {
@@ -158,7 +160,8 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
 
         if (!$this->indexExists('rc_certificate_type_idx')) {
             try {
-                $dao->update(
+                $this->executeStatement(
+                    $dao,
                     'ALTER TABLE reviewer_certificates ADD INDEX rc_certificate_type_idx (certificate_type)'
                 );
             } catch (\Throwable $e) {
@@ -168,7 +171,8 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
 
         if (!$this->indexExists('rc_user_id_idx')) {
             try {
-                $dao->update(
+                $this->executeStatement(
+                    $dao,
                     'ALTER TABLE reviewer_certificates ADD INDEX rc_user_id_idx (user_id)'
                 );
             } catch (\Throwable $e) {
@@ -188,18 +192,22 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
         }
 
         try {
-            $dao->update(
+            $this->executeStatement(
+                $dao,
                 'UPDATE reviewer_certificates SET user_id = reviewer_id WHERE user_id IS NULL'
             );
-            $dao->update(
+            $this->executeStatement(
+                $dao,
                 "UPDATE reviewer_certificates SET certificate_type = ? WHERE certificate_type IS NULL OR certificate_type = ''",
                 array('reviewer')
             );
-            $dao->update(
+            $this->executeStatement(
+                $dao,
                 "UPDATE reviewer_certificates SET status = ? WHERE status IS NULL OR status = ''",
                 array('valid')
             );
-            $dao->update(
+            $this->executeStatement(
+                $dao,
                 'UPDATE reviewer_certificates SET generated_at = date_issued WHERE generated_at IS NULL'
             );
         } catch (\Throwable $e) {
@@ -256,7 +264,8 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
                 $sequences[$key]++;
                 $number = sprintf('ACM-%s-%d-%06d', $this->typeCode($type), $year, $sequences[$key]);
 
-                $dao->update(
+                $this->executeStatement(
+                    $dao,
                     'UPDATE reviewer_certificates SET certificate_number = ? WHERE certificate_id = ?',
                     array($number, (int) $row['certificate_id'])
                 );
@@ -345,6 +354,24 @@ class AcademicCertificateUpgradeMigration extends AcademicCertificateUpgradeMigr
         }
         $row = (array) $row;
         return (int) ($row['cnt'] ?? 0) > 0;
+    }
+
+    /**
+     * Execute raw DDL/SQL via Laravel DB facade or DAO fallback.
+     *
+     * @param object|null $dao
+     * @param string $sql
+     * @param array $params
+     * @return void
+     */
+    private function executeStatement($dao, string $sql, array $params = []): void {
+        if (class_exists('Illuminate\Support\Facades\DB')) {
+            \Illuminate\Support\Facades\DB::statement($sql, $params);
+            return;
+        }
+        if ($dao) {
+            $dao->update($sql, $params);
+        }
     }
 
     /**

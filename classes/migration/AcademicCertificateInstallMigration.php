@@ -136,7 +136,7 @@ class AcademicCertificateInstallMigration extends AcademicCertificateInstallMigr
         }
 
         // Create reviewer_certificate_templates table
-        $dao->update("
+        $this->executeStatement($dao, "
             CREATE TABLE IF NOT EXISTS reviewer_certificate_templates (
                 template_id BIGINT AUTO_INCREMENT PRIMARY KEY,
                 context_id BIGINT NOT NULL,
@@ -161,7 +161,7 @@ class AcademicCertificateInstallMigration extends AcademicCertificateInstallMigr
         ");
 
         // Create reviewer_certificates table
-        $dao->update("
+        $this->executeStatement($dao, "
             CREATE TABLE IF NOT EXISTS reviewer_certificates (
                 certificate_id BIGINT AUTO_INCREMENT PRIMARY KEY,
                 reviewer_id BIGINT NOT NULL,
@@ -195,7 +195,7 @@ class AcademicCertificateInstallMigration extends AcademicCertificateInstallMigr
         ");
 
         // Create reviewer_certificate_settings table
-        $dao->update("
+        $this->executeStatement($dao, "
             CREATE TABLE IF NOT EXISTS reviewer_certificate_settings (
                 template_id BIGINT NOT NULL,
                 locale VARCHAR(14) DEFAULT '' NOT NULL,
@@ -240,10 +240,28 @@ class AcademicCertificateInstallMigration extends AcademicCertificateInstallMigr
     private function downWithRawSQL(): void {
         $dao = $this->getMigrationDao();
 
+        if ($dao || class_exists('Illuminate\Support\Facades\DB')) {
+            $this->executeStatement($dao, "DROP TABLE IF EXISTS reviewer_certificate_settings");
+            $this->executeStatement($dao, "DROP TABLE IF EXISTS reviewer_certificates");
+            $this->executeStatement($dao, "DROP TABLE IF EXISTS reviewer_certificate_templates");
+        }
+    }
+
+    /**
+     * Execute raw DDL/SQL via Laravel DB facade or DAO fallback.
+     *
+     * @param object|null $dao
+     * @param string $sql
+     * @param array $params
+     * @return void
+     */
+    private function executeStatement($dao, string $sql, array $params = []): void {
+        if (class_exists('Illuminate\Support\Facades\DB')) {
+            \Illuminate\Support\Facades\DB::statement($sql, $params);
+            return;
+        }
         if ($dao) {
-            $dao->update("DROP TABLE IF EXISTS reviewer_certificate_settings");
-            $dao->update("DROP TABLE IF EXISTS reviewer_certificates");
-            $dao->update("DROP TABLE IF EXISTS reviewer_certificate_templates");
+            $dao->update($sql, $params);
         }
     }
 

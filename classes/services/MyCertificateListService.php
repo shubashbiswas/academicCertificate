@@ -7,9 +7,11 @@
 
 namespace APP\plugins\generic\academicCertificate\classes\services;
 
+use APP\plugins\generic\academicCertificate\AcademicCertificatePlugin;
 use APP\plugins\generic\academicCertificate\classes\Certificate;
 
-// OJS 3.3 does not autoload plugin service classes; load explicitly.
+// Ensure plugin class is loaded if service is instantiated directly
+require_once(dirname(dirname(__DIR__)) . '/AcademicCertificatePlugin.php');
 require_once(dirname(__FILE__) . '/AcceptanceEligibilityService.php');
 require_once(dirname(__FILE__) . '/PublicationEligibilityService.php');
 
@@ -119,7 +121,7 @@ class MyCertificateListService {
                         $request,
                         $displayDate,
                         $submissionTitle,
-                        $request->url(null, 'certificate', 'download', array((int) $row['review_id']))
+                        AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'download', array((int) $row['review_id']))
                     );
                 }
             }
@@ -158,7 +160,7 @@ class MyCertificateListService {
                         ? $this->getSubmissionTitle($dao, $submissionId, $locale)
                         : (!empty($row['role_type']) ? (string) $row['role_type'] : __('plugins.generic.academicCertificate.certificateType.editor'));
                     $downloadUrl = !empty($row['certificate_id'])
-                        ? $request->url(null, 'certificate', 'downloadCertificate', array((int) $row['certificate_id']))
+                        ? AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'downloadCertificate', array((int) $row['certificate_id']))
                         : null;
 
                     $items[] = $this->buildItem(
@@ -208,7 +210,7 @@ class MyCertificateListService {
                     $displayDate = $row['date_issued'] ?? null;
                     $submissionTitle = $this->getSubmissionTitle($dao, $submissionId, $locale);
                     $downloadUrl = !empty($row['certificate_id'])
-                        ? $request->url(null, 'certificate', 'downloadCertificate', array((int) $row['certificate_id']))
+                        ? AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'downloadCertificate', array((int) $row['certificate_id']))
                         : null;
 
                     $items[] = $this->buildItem(
@@ -231,7 +233,7 @@ class MyCertificateListService {
                 }
                 $displayDate = $acceptedRow['acceptance_date'] ?? null;
                 $submissionTitle = $this->getSubmissionTitle($dao, $submissionId, $locale);
-                $downloadUrl = $request->url(null, 'certificate', 'downloadAcceptance', array($submissionId));
+                $downloadUrl = AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'downloadAcceptance', array($submissionId));
 
                 $items[] = array(
                     'certificateId' => null,
@@ -289,7 +291,7 @@ class MyCertificateListService {
                     $displayDate = $row['date_issued'] ?? null;
                     $submissionTitle = $this->getSubmissionTitle($dao, $submissionId, $locale);
                     $downloadUrl = !empty($row['certificate_id'])
-                        ? $request->url(null, 'certificate', 'downloadCertificate', array((int) $row['certificate_id']))
+                        ? AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'downloadCertificate', array((int) $row['certificate_id']))
                         : null;
 
                     $items[] = $this->buildItem(
@@ -312,7 +314,7 @@ class MyCertificateListService {
                 }
                 $displayDate = $publishedRow['publication_date'] ?? null;
                 $submissionTitle = $this->getSubmissionTitle($dao, $submissionId, $locale);
-                $downloadUrl = $request->url(null, 'certificate', 'downloadAuthor', array($submissionId));
+                $downloadUrl = AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'downloadAuthor', array($submissionId));
 
                 $items[] = array(
                     'certificateId' => null,
@@ -356,7 +358,7 @@ class MyCertificateListService {
         $code = $row['certificate_code'] ?? '';
         $certNumber = $row['certificate_number'] ?? '';
         $verifyUrl = $code
-            ? $request->url(null, 'certificate', 'verify', array($code))
+            ? AcademicCertificatePlugin::buildPageUrl($request, 'certificate', 'verify', array($code))
             : null;
         $typeLabel = $this->getTypeLabel($type);
         $journalName = $context->getLocalizedName();

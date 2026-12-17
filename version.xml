@@ -15,8 +15,8 @@
 <version>
 	<application>academicCertificate</application>
 	<type>plugins.generic</type>
-	<release>1.9.1.0</release>
-	<date>2026-12-16</date>
+	<release>1.9.2.0</release>
+	<date>2026-12-17</date>
 	<lazy-load>1</lazy-load>
 	<class>AcademicCertificatePlugin</class>
 	<sitewide>0</sitewide>
